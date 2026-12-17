@@ -1,6 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Internet pour la carte, position du client pour les arrêts proches. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <application
-        android:label="tokpa_tokpa"
+        android:label="Tokpa-Tokpa"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

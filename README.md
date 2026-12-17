@@ -26,8 +26,43 @@ flutter run
 
 ```
 lib/
-  main.dart        Point d'entrée de l'application
+  main.dart                     Point d'entrée
+  app.dart                      Thème et barre de navigation (Carte, Lignes, Où aller ?)
+  models/                       Arret, Ligne, Bus
+  data/
+    donnees_fictives.dart       Arrêts, lignes, tarifs et bus de test (À REMPLACER)
+    transport_repository.dart   Source unique des données + simulation des bus
+  services/
+    localisation_service.dart   Position GPS du client
+  utils/
+    circuit.dart                Parcours aller-retour d'une ligne, calcul des passages
+    format.dart                 Affichage des distances, durées et prix
+  screens/
+    carte_screen.dart           Écran 1 : carte, arrêts, bus en direct
+    arret_screen.dart           Écran 2 : détail d'un arrêt, prochains bus
+    lignes_screen.dart          Écran 3 : liste des lignes et tarifs
+    ligne_screen.dart           Écran 3 : détail d'une ligne
+    ou_aller_screen.dart        Écran 4 : recherche de trajet
+  widgets/                      Éléments réutilisables (badge de ligne, marqueurs)
 ```
+
+### Comment est calculé le temps d'arrivée ?
+
+Chaque ligne est vue comme une boucle aller-retour (A → B → C → B → A).
+On connaît la position de chaque bus sur cette boucle : le temps d'arrivée
+à un arrêt est la distance qui reste jusqu'à l'arrêt divisée par la vitesse
+du bus (20 km/h par défaut si le bus est arrêté).
+
+### Données de test
+
+Pour l'instant, les bus sont **simulés** dans `transport_repository.dart`,
+et les arrêts, lignes et tarifs de `donnees_fictives.dart` sont **inventés**.
+Prochaines étapes :
+
+1. Relever sur le terrain les vrais arrêts (coordonnées GPS), lignes et tarifs.
+2. Les stocker dans Firebase Firestore.
+3. Créer l'application chauffeur qui envoie la position des bus.
+4. Remplacer la simulation par les positions reçues de Firestore.
 
 ## Contribuer
 
