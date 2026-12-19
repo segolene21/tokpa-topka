@@ -2,14 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/transport_repository.dart';
 import '../models/arret.dart';
-import '../models/bus.dart';
+import '../models/passage.dart';
 import '../services/localisation_service.dart';
-import '../utils/circuit.dart';
 import '../utils/format.dart';
 import '../widgets/badge_ligne.dart';
-
-/// En dessous de cette distance, on conseille simplement d'y aller à pied.
-const double _distanceAPied = 500;
 
 /// Écran 4 : le client choisit une destination et l'application lui indique
 /// l'arrêt où monter, la ligne à prendre, le prix et le temps d'attente.
@@ -35,7 +31,14 @@ class _OuAllerScreenState extends State<OuAllerScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Où allez-vous ?')),
-      body: _destination == null ? _choixDestination() : _resultat(_destination!),
+      body: _destination == null
+          ? _choixDestination()
+          : _Resultat(
+              // Une nouvelle clé par destination : la recherche repart de zéro.
+              key: ValueKey(_destination!.id),
+              destination: _destination!,
+              onChanger: () => setState(() => _destination = null),
+            ),
     );
   }
 
@@ -79,13 +82,29 @@ class _OuAllerScreenState extends State<OuAllerScreen> {
       ],
     );
   }
+}
 
-  Widget _resultat(Arret destination) {
-    final localisation = LocalisationService.instance;
-    final position = localisation.positionOuDefaut;
-    final trajets = _repo.trajetsVers(destination.id, position);
-    final distanceDestination = distanceEntre(position, destination.position);
+/// Résultat de la recherche : trajets proposés par l'API, actualisés en continu.
+class _Resultat extends StatefulWidget {
+  const _Resultat({super.key, required this.destination, required this.onChanger});
 
+  final Arret destination;
+  final VoidCallback onChanger;
+
+  @override
+  State<_Resultat> createState() => _ResultatState();
+}
+
+class _ResultatState extends State<_Resultat> {
+  final _localisation = LocalisationService.instance;
+  late final bool _positionConnue = _localisation.position.value != null;
+  late final Stream<ReponseTrajets> _trajets = TransportRepository.instance.trajetsVers(
+    widget.destination.id,
+    _localisation.positionOuDefaut,
+  );
+
+  @override
+  Widget build(BuildContext context) {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -94,15 +113,12 @@ class _OuAllerScreenState extends State<OuAllerScreen> {
             const Icon(Icons.flag),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(destination.nom, style: Theme.of(context).textTheme.titleLarge),
+              child: Text(widget.destination.nom, style: Theme.of(context).textTheme.titleLarge),
             ),
-            TextButton(
-              onPressed: () => setState(() => _destination = null),
-              child: const Text('Changer'),
-            ),
+            TextButton(onPressed: widget.onChanger, child: const Text('Changer')),
           ],
         ),
-        if (localisation.position.value == null)
+        if (!_positionConnue)
           const Padding(
             padding: EdgeInsets.only(bottom: 8),
             child: Text(
@@ -111,21 +127,40 @@ class _OuAllerScreenState extends State<OuAllerScreen> {
             ),
           ),
         const SizedBox(height: 8),
-        if (distanceDestination < _distanceAPied)
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.directions_walk),
-              title: const Text('Vous êtes tout près !'),
-              subtitle: Text(
-                '${formatDistance(distanceDestination)} à pied, '
-                'environ ${formatDuree(dureeTrajet(distanceDestination, vitesseMarche))}.',
-              ),
-            ),
-          )
-        else if (trajets.isEmpty)
-          const Text('Aucune ligne directe ne dessert cet arrêt.')
-        else
-          for (final trajet in trajets) _CarteTrajet(trajet: trajet),
+        StreamBuilder<ReponseTrajets>(
+          stream: _trajets,
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return Text(
+                'Recherche impossible : ${snapshot.error}',
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              );
+            }
+            if (!snapshot.hasData) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            final reponse = snapshot.data!;
+            if (reponse.aPied) {
+              final distance = reponse.distanceDestination.toDouble();
+              return Card(
+                child: ListTile(
+                  leading: const Icon(Icons.directions_walk),
+                  title: const Text('Vous êtes tout près !'),
+                  subtitle: Text(
+                    '${formatDistance(distance)} à pied, '
+                    'environ ${formatDuree(dureeTrajet(distance, vitesseMarche))}.',
+                  ),
+                ),
+              );
+            }
+            if (reponse.trajets.isEmpty) {
+              return const Text('Aucune ligne directe ne dessert cet arrêt.');
+            }
+            return Column(
+              children: [for (final trajet in reponse.trajets) _CarteTrajet(trajet: trajet)],
+            );
+          },
+        ),
       ],
     );
   }
@@ -138,9 +173,9 @@ class _CarteTrajet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final repo = TransportRepository.instance;
-    final ligne = trajet.ligne;
+    final ligne = TransportRepository.instance.ligne(trajet.ligneId);
     final styleTitre = Theme.of(context).textTheme.titleMedium;
+    final prochain = trajet.prochainBus;
 
     return Card(
       margin: const EdgeInsets.only(bottom: 16),
@@ -155,7 +190,7 @@ class _CarteTrajet extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(child: Text('Ligne ${ligne.numero}', style: styleTitre)),
                 Text(
-                  formatPrix(ligne.tarif),
+                  formatPrix(trajet.tarif),
                   style: styleTitre?.copyWith(fontWeight: FontWeight.bold),
                 ),
               ],
@@ -164,40 +199,30 @@ class _CarteTrajet extends StatelessWidget {
             _Etape(
               icone: Icons.directions_walk,
               texte: 'Marchez jusqu\'à ${trajet.depart.nom}',
-              detail: '${formatDistance(trajet.marche)} · '
-                  '${formatDuree(dureeTrajet(trajet.marche, vitesseMarche))}',
+              detail:
+                  '${formatDistance(trajet.marche.toDouble())} · '
+                  '${formatDuree(trajet.tempsMarche)}',
             ),
             _Etape(
               icone: Icons.directions_bus,
-              texte: 'Prenez la ligne ${ligne.numero} '
-                  'direction ${repo.direction(ligne, trajet.sens)}',
+              texte: 'Prenez la ligne ${ligne.numero} direction ${trajet.direction}',
               detail: null,
             ),
             _Etape(icone: Icons.flag, texte: 'Descendez à ${trajet.arrivee.nom}', detail: null),
             const SizedBox(height: 8),
-            StreamBuilder<List<Bus>>(
-              stream: repo.busEnDirect,
-              initialData: repo.busActuels,
-              builder: (context, snapshot) {
-                final prochains = repo.prochainsBus(
-                  trajet.depart.id,
-                  snapshot.data ?? const [],
-                  ligneId: ligne.id,
-                  sens: trajet.sens,
-                );
-                final texte = prochains.isEmpty
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.primaryContainer,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                prochain == null
                     ? 'Aucun bus en service sur cette ligne'
-                    : 'Prochain bus à ${trajet.depart.nom} dans ${formatDuree(prochains.first.attente)}';
-                return Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(texte, style: const TextStyle(fontWeight: FontWeight.bold)),
-                );
-              },
+                    : 'Prochain bus à ${trajet.depart.nom} dans ${formatDuree(prochain.attente)}',
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
             ),
           ],
         ),
@@ -227,8 +252,7 @@ class _Etape extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(texte),
-                if (detail != null)
-                  Text(detail!, style: Theme.of(context).textTheme.bodySmall),
+                if (detail != null) Text(detail!, style: Theme.of(context).textTheme.bodySmall),
               ],
             ),
           ),

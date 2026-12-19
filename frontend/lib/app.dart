@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'data/transport_repository.dart';
 import 'screens/carte_screen.dart';
 import 'screens/lignes_screen.dart';
 import 'screens/ou_aller_screen.dart';
@@ -13,7 +14,66 @@ class TokpaTokpaApp extends StatelessWidget {
       title: 'Tokpa-Tokpa',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(colorSchemeSeed: const Color(0xFF00843D)),
-      home: const Accueil(),
+      home: const Chargement(),
+    );
+  }
+}
+
+/// Charge les arrêts et les lignes depuis l'API, puis affiche l'accueil.
+class Chargement extends StatefulWidget {
+  const Chargement({super.key});
+
+  @override
+  State<Chargement> createState() => _ChargementState();
+}
+
+class _ChargementState extends State<Chargement> {
+  final _repo = TransportRepository.instance;
+  late Future<void> _chargement = _repo.charger();
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<void>(
+      future: _chargement,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Scaffold(body: Center(child: CircularProgressIndicator()));
+        }
+        if (snapshot.hasError) {
+          return Scaffold(
+            body: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.cloud_off, size: 64),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Impossible de charger les données',
+                      style: Theme.of(context).textTheme.titleLarge,
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      '${snapshot.error}\n\nVérifiez que l\'API est lancée à l\'adresse '
+                      '${_repo.urlDeBase}.',
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 24),
+                    FilledButton.icon(
+                      onPressed: () => setState(() => _chargement = _repo.charger()),
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('Réessayer'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }
+        return const Accueil();
+      },
     );
   }
 }
@@ -40,8 +100,16 @@ class _AccueilState extends State<Accueil> {
         selectedIndex: _onglet,
         onDestinationSelected: (i) => setState(() => _onglet = i),
         destinations: const [
-          NavigationDestination(icon: Icon(Icons.map_outlined), selectedIcon: Icon(Icons.map), label: 'Carte'),
-          NavigationDestination(icon: Icon(Icons.route_outlined), selectedIcon: Icon(Icons.route), label: 'Lignes'),
+          NavigationDestination(
+            icon: Icon(Icons.map_outlined),
+            selectedIcon: Icon(Icons.map),
+            label: 'Carte',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.route_outlined),
+            selectedIcon: Icon(Icons.route),
+            label: 'Lignes',
+          ),
           NavigationDestination(icon: Icon(Icons.search), label: 'Où aller ?'),
         ],
       ),

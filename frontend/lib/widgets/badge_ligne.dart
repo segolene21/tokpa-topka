@@ -18,11 +18,7 @@ class BadgeLigne extends StatelessWidget {
       decoration: BoxDecoration(color: ligne.couleur, borderRadius: BorderRadius.circular(8)),
       child: Text(
         ligne.numero,
-        style: TextStyle(
-          color: Colors.white,
-          fontWeight: FontWeight.bold,
-          fontSize: taille * 0.5,
-        ),
+        style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: taille * 0.5),
       ),
     );
   }

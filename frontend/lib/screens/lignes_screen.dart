@@ -26,11 +26,12 @@ class LignesScreen extends StatelessWidget {
               subtitle: Text('${ligne.arretIds.length} arrêts'),
               trailing: Text(
                 formatPrix(ligne.tarif),
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+                style: Theme.of(context).textTheme.titleSmall
+                    ?.copyWith(fontWeight: FontWeight.bold),
               ),
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => LigneScreen(ligneId: ligne.id)),
-              ),
+              onTap: () =>
+                  Navigator.of(context)
+                      .push(MaterialPageRoute(builder: (_) => LigneScreen(ligneId: ligne.id))),
             ),
           );
         },

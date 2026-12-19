@@ -58,7 +58,15 @@ python simulateur.py
 ```bash
 cd frontend
 flutter pub get
-flutter run
+flutter run -d chrome        # dans le navigateur, sur le même PC que l'API
+```
+
+Sur un émulateur Android, l'application trouve l'API toute seule. Sur un vrai
+téléphone (connecté au même Wi-Fi que le PC), il faut lancer l'API avec
+`--host 0.0.0.0` et donner l'adresse IP du PC à l'application :
+
+```bash
+flutter run --dart-define=API_URL=http://192.168.1.20:8000
 ```
 
 Détails : [backend/README.md](backend/README.md) et [frontend/README.md](frontend/README.md).
@@ -75,8 +83,8 @@ divisée par la vitesse du bus (20 km/h par défaut si le bus est arrêté).
 - Les arrêts, lignes et tarifs de `backend/app/data/donnees.json` sont **fictifs** :
   à remplacer par les données relevées sur le terrain.
 - Les bus sont simulés par `backend/simulateur.py` en attendant l'application chauffeur.
-- L'application Flutter utilise encore ses propres données de test : elle doit
-  être branchée sur l'API.
+- L'application Flutter récupère toutes ses données auprès de l'API.
+- Captures d'écran de l'application : [docs/captures](docs/captures).
 
 ## Contribuer
 

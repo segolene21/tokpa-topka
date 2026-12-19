@@ -2,26 +2,40 @@
 
 ## Lancer l'application
 
+L'API (dossier `backend/`) doit tourner avant de lancer l'application.
+
 ```bash
 flutter pub get
-flutter run
+flutter run -d chrome
 flutter test
 ```
+
+### Adresse de l'API
+
+| Où tourne l'application | Adresse utilisée |
+|---|---|
+| Navigateur, Windows, simulateur iOS | `http://127.0.0.1:8000` (automatique) |
+| Émulateur Android | `http://10.0.2.2:8000` (automatique) |
+| Vrai téléphone | l'adresse IP du PC : `flutter run --dart-define=API_URL=http://192.168.1.20:8000` |
+
+Pour un vrai téléphone, lancer l'API avec `uvicorn app.main:app --host 0.0.0.0`
+et mettre le téléphone sur le même Wi-Fi que le PC.
 
 ## Organisation du code
 
 ```
 lib/
   main.dart                     Point d'entrée
-  app.dart                      Thème et barre de navigation (Carte, Lignes, Où aller ?)
-  models/                       Arret, Ligne, Bus
+  app.dart                      Chargement des données, thème et barre de navigation
+  config.dart                   Adresse de l'API
+  models/                       Arret, Ligne, Bus, ProchainBus, Trajet (lus depuis le JSON)
   data/
-    donnees_fictives.dart       Arrêts, lignes, tarifs et bus de test
-    transport_repository.dart   Source unique des données + simulation des bus
+    transport_repository.dart   Source unique des données : appels à l'API
   services/
+    api_client.dart             Requêtes HTTP et messages d'erreur
     localisation_service.dart   Position GPS du client
   utils/
-    circuit.dart                Parcours aller-retour d'une ligne, calcul des passages
+    geo.dart                    Distance entre deux points
     format.dart                 Affichage des distances, durées et prix
   screens/
     carte_screen.dart           Écran 1 : carte, arrêts, bus en direct
@@ -32,8 +46,15 @@ lib/
   widgets/                      Éléments réutilisables (badge de ligne, marqueurs)
 ```
 
-## Branchement sur l'API
+## Échanges avec l'API
 
-Toutes les données passent par `lib/data/transport_repository.dart`.
-Pour utiliser l'API du dossier `backend/`, c'est ce fichier qu'il faut
-modifier : les écrans n'ont pas à changer.
+Toutes les données passent par `lib/data/transport_repository.dart` :
+
+| Écran | Appels à l'API |
+|---|---|
+| Démarrage | `GET /arrets`, `GET /lignes` |
+| Carte, détail d'une ligne | `GET /bus` toutes les 3 secondes |
+| Détail d'un arrêt | `GET /arrets/{id}/prochains-bus` toutes les 3 secondes |
+| Où aller ? | `GET /trajets` toutes les 3 secondes |
+
+Si l'API ne répond pas, l'application affiche un message et un bouton « Réessayer ».

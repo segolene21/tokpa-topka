@@ -2,200 +2,137 @@ import 'dart:async';
 
 import 'package:latlong2/latlong.dart';
 
+import '../config.dart';
 import '../models/arret.dart';
 import '../models/bus.dart';
 import '../models/ligne.dart';
-import '../utils/circuit.dart';
-import '../utils/format.dart';
-import 'donnees_fictives.dart';
+import '../models/passage.dart';
+import '../services/api_client.dart';
 
-/// Un bus qui va passer à un arrêt, avec son temps d'attente.
-class ProchainBus {
-  final Bus bus;
-  final Ligne ligne;
-  final Sens sens;
-  final double distance;
-  final Duration attente;
-
-  const ProchainBus({
-    required this.bus,
-    required this.ligne,
-    required this.sens,
-    required this.distance,
-    required this.attente,
-  });
-}
-
-/// Un trajet direct proposé au client.
-class Trajet {
-  final Ligne ligne;
-  final Arret depart;
-  final Arret arrivee;
-  final Sens sens;
-
-  /// Distance à pied entre le client et l'arrêt de départ, en mètres.
-  final double marche;
-
-  const Trajet({
-    required this.ligne,
-    required this.depart,
-    required this.arrivee,
-    required this.sens,
-    required this.marche,
-  });
-}
-
-/// Source unique des données de l'application : arrêts, lignes et bus.
+/// Source unique des données de l'application : tout vient de l'API.
 ///
-/// Pour l'instant tout vient de [donnees_fictives.dart] et les bus sont
-/// simulés. Quand Firebase sera branché, il suffira de remplir [arrets] et
-/// [lignes] depuis Firestore et d'alimenter [busEnDirect] avec les positions
-/// envoyées par l'application chauffeur : les écrans n'auront pas à changer.
+/// Les arrêts et les lignes sont chargés une fois au démarrage ([charger]).
+/// Les bus et les temps d'attente sont redemandés à l'API toutes les
+/// [intervalleActualisation] tant qu'un écran les affiche.
 class TransportRepository {
-  TransportRepository._() {
-    for (final ligne in lignes) {
-      _circuits[ligne.id] = Circuit(ligne.arretIds, (id) => arret(id).position);
-    }
-    _demarrerSimulation();
+  TransportRepository({ApiClient? api, this.intervalle = intervalleActualisation})
+    : _api = api ?? ApiClient(urlApi);
+
+  static final TransportRepository instance = TransportRepository();
+
+  final ApiClient _api;
+  final Duration intervalle;
+
+  List<Arret> arrets = const [];
+  List<Ligne> lignes = const [];
+  Map<String, Arret> _arretsParId = const {};
+  Map<String, Ligne> _lignesParId = const {};
+
+  /// Adresse de l'API, affichée en cas de problème de connexion.
+  String get urlDeBase => _api.urlDeBase;
+
+  /// Charge les arrêts et les lignes. À appeler avant d'afficher les écrans.
+  Future<void> charger() async {
+    final reponses = await Future.wait([_api.get('/arrets'), _api.get('/lignes')]);
+    arrets = [for (final a in reponses[0] as List) Arret.fromJson(a as Map<String, dynamic>)];
+    lignes = [for (final l in reponses[1] as List) Ligne.fromJson(l as Map<String, dynamic>)];
+    _arretsParId = {for (final a in arrets) a.id: a};
+    _lignesParId = {for (final l in lignes) l.id: l};
   }
-
-  static final TransportRepository instance = TransportRepository._();
-
-  final List<Arret> arrets = arretsFictifs;
-  final List<Ligne> lignes = lignesFictives;
-
-  late final Map<String, Arret> _arretsParId = {for (final a in arrets) a.id: a};
-  late final Map<String, Ligne> _lignesParId = {for (final l in lignes) l.id: l};
-  final Map<String, Circuit> _circuits = {};
 
   Arret arret(String id) => _arretsParId[id]!;
   Ligne ligne(String id) => _lignesParId[id]!;
-  Circuit circuit(String ligneId) => _circuits[ligneId]!;
 
   /// « Marché Dantokpa ⇄ Carrefour Godomey »
-  String nomLigne(Ligne ligne) =>
-      '${arret(ligne.premierArretId).nom} ⇄ ${arret(ligne.dernierArretId).nom}';
-
-  /// Nom du terminus vers lequel roule un bus dans ce [sens].
-  String direction(Ligne ligne, Sens sens) =>
-      arret(sens == Sens.aller ? ligne.dernierArretId : ligne.premierArretId).nom;
+  String nomLigne(Ligne ligne) => ligne.nom;
 
   /// Lignes qui passent par cet arrêt.
-  List<Ligne> lignesDesservant(String arretId) =>
-      lignes.where((l) => l.arretIds.contains(arretId)).toList();
-
-  /// Trajets directs (sans changement) pour aller de [position] à l'arrêt
-  /// [destinationId], du plus court à pied au plus long.
-  ///
-  /// Pour chaque ligne qui dessert la destination, on choisit l'arrêt de
-  /// cette ligne le plus proche du client.
-  List<Trajet> trajetsVers(String destinationId, LatLng position) {
-    final trajets = <Trajet>[];
-    for (final ligne in lignesDesservant(destinationId)) {
-      Arret? depart;
-      var marche = double.infinity;
-      for (final id in ligne.arretIds) {
-        if (id == destinationId) continue;
-        final d = distanceEntre(position, arret(id).position);
-        if (d < marche) {
-          marche = d;
-          depart = arret(id);
-        }
-      }
-      if (depart == null) continue;
-      final sens = ligne.arretIds.indexOf(destinationId) > ligne.arretIds.indexOf(depart.id)
-          ? Sens.aller
-          : Sens.retour;
-      trajets.add(Trajet(
-        ligne: ligne,
-        depart: depart,
-        arrivee: arret(destinationId),
-        sens: sens,
-        marche: marche,
-      ));
-    }
-    trajets.sort((a, b) => a.marche.compareTo(b.marche));
-    return trajets;
-  }
+  List<Ligne> lignesDesservant(String arretId) => [
+    for (final id in arret(arretId).ligneIds) ligne(id),
+  ];
 
   // ---------------------------------------------------------------------------
-  // Bus en temps réel
+  // Bus en temps réel : GET /bus
   // ---------------------------------------------------------------------------
 
-  final StreamController<List<Bus>> _busController =
-      StreamController<List<Bus>>.broadcast();
-  List<Bus> _bus = [];
+  List<Bus> _bus = const [];
+  Timer? _minuteurBus;
+  late final StreamController<List<Bus>> _busController = StreamController.broadcast(
+    onListen: () {
+      _actualiserBus();
+      _minuteurBus = Timer.periodic(intervalle, (_) => _actualiserBus());
+    },
+    onCancel: () => _minuteurBus?.cancel(),
+  );
 
   /// Dernières positions connues des bus en service.
   List<Bus> get busActuels => _bus;
 
-  /// Flux des positions des bus, mis à jour en continu.
+  /// Positions des bus, mises à jour tant que quelqu'un écoute.
   Stream<List<Bus>> get busEnDirect => _busController.stream;
 
-  /// Bus qui vont passer à [arretId], du plus proche au plus éloigné.
-  ///
-  /// Si [ligneId] et [sens] sont donnés, seuls ces bus-là sont pris en compte.
-  List<ProchainBus> prochainsBus(
-    String arretId,
-    List<Bus> bus, {
-    String? ligneId,
-    Sens? sens,
-  }) {
-    final resultats = <ProchainBus>[];
-    for (final b in bus) {
-      if (ligneId != null && b.ligneId != ligneId) continue;
-      final passage = circuit(b.ligneId).prochainPassage(arretId, b.progression, sens: sens);
-      if (passage == null) continue;
-      resultats.add(ProchainBus(
-        bus: b,
-        ligne: ligne(b.ligneId),
-        sens: passage.sens,
-        distance: passage.distance,
-        attente: dureeTrajet(passage.distance, b.vitesse),
-      ));
+  Future<void> _actualiserBus() async {
+    try {
+      final json = await _api.get('/bus') as List;
+      _bus = [for (final b in json) Bus.fromJson(b as Map<String, dynamic>)];
+      _busController.add(_bus);
+    } catch (erreur) {
+      _busController.addError(erreur);
     }
-    resultats.sort((a, b) => a.attente.compareTo(b.attente));
-    return resultats;
   }
 
   // ---------------------------------------------------------------------------
-  // Simulation (à supprimer quand l'application chauffeur enverra les positions)
+  // Temps d'attente et trajets
   // ---------------------------------------------------------------------------
 
-  static const Duration _intervalleSimulation = Duration(seconds: 1);
-
-  /// Vitesse des bus simulés : environ 25 km/h.
-  static const double _vitesseSimulation = 7.0;
-
-  void _demarrerSimulation() {
-    _bus = [
-      for (final (id, ligneId, immatriculation, fraction) in busFictifs)
-        _busA(id, ligneId, immatriculation, circuit(ligneId).longueur * fraction),
-    ];
-    Timer.periodic(_intervalleSimulation, (_) {
-      _bus = [
-        for (final b in _bus)
-          _busA(
-            b.id,
-            b.ligneId,
-            b.immatriculation,
-            b.progression + _vitesseSimulation * _intervalleSimulation.inSeconds,
-          ),
-      ];
-      _busController.add(_bus);
+  /// Prochains bus à un arrêt : GET /arrets/{id}/prochains-bus, actualisé en continu.
+  Stream<List<ProchainBus>> prochainsBus(String arretId, {String? ligneId, Sens? sens}) {
+    return _sonder(() async {
+      final json = await _api.get('/arrets/$arretId/prochains-bus', {
+        'ligne': ?ligneId,
+        if (sens != null) 'sens': sens.name,
+      }) as List;
+      return [for (final p in json) ProchainBus.fromJson(p as Map<String, dynamic>)];
     });
   }
 
-  Bus _busA(String id, String ligneId, String immatriculation, double progression) {
-    final c = circuit(ligneId);
-    final p = c.normaliser(progression);
-    return Bus(
-      id: id,
-      ligneId: ligneId,
-      immatriculation: immatriculation,
-      position: c.pointA(p),
-      vitesse: _vitesseSimulation,
-      progression: p,
+  /// Trajets vers une destination : GET /trajets, actualisé en continu
+  /// (le prochain bus change à chaque instant).
+  Stream<ReponseTrajets> trajetsVers(String destinationId, LatLng position) {
+    return _sonder(() async {
+      final json = await _api.get('/trajets', {
+        'destination': destinationId,
+        'lat': position.latitude.toString(),
+        'lng': position.longitude.toString(),
+      });
+      return ReponseTrajets.fromJson(json as Map<String, dynamic>);
+    });
+  }
+
+  /// Appelle [requete] tout de suite puis toutes les [intervalle],
+  /// tant que le flux est écouté.
+  Stream<T> _sonder<T>(Future<T> Function() requete) {
+    Timer? minuteur;
+    late final StreamController<T> controller;
+    Future<void> appeler() async {
+      try {
+        final resultat = await requete();
+        if (!controller.isClosed) controller.add(resultat);
+      } catch (erreur) {
+        if (!controller.isClosed) controller.addError(erreur);
+      }
+    }
+
+    controller = StreamController<T>(
+      onListen: () {
+        appeler();
+        minuteur = Timer.periodic(intervalle, (_) => appeler());
+      },
+      onCancel: () {
+        minuteur?.cancel();
+        controller.close();
+      },
     );
+    return controller.stream;
   }
 }

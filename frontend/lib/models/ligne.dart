@@ -7,6 +7,9 @@ class Ligne {
   /// Numéro affiché au client, par exemple "1".
   final String numero;
 
+  /// Nom complet, par exemple « Marché Dantokpa ⇄ Carrefour Godomey ».
+  final String nom;
+
   /// Couleur de la ligne sur la carte.
   final Color couleur;
 
@@ -19,10 +22,20 @@ class Ligne {
   const Ligne({
     required this.id,
     required this.numero,
+    required this.nom,
     required this.couleur,
     required this.arretIds,
     required this.tarif,
   });
+
+  factory Ligne.fromJson(Map<String, dynamic> json) => Ligne(
+    id: json['id'] as String,
+    numero: json['numero'] as String,
+    nom: json['nom'] as String,
+    couleur: couleurDepuisHex(json['couleur'] as String),
+    arretIds: List<String>.from(json['arret_ids'] as List),
+    tarif: json['tarif'] as int,
+  );
 
   String get premierArretId => arretIds.first;
   String get dernierArretId => arretIds.last;
@@ -34,5 +47,13 @@ enum Sens {
   aller,
 
   /// Du dernier arrêt vers le premier.
-  retour,
+  retour;
+
+  static Sens fromJson(String valeur) => Sens.values.byName(valeur);
+}
+
+/// Convertit « #1E88E5 » en couleur (gris si le format est invalide).
+Color couleurDepuisHex(String hex) {
+  final valeur = int.tryParse(hex.replaceFirst('#', ''), radix: 16);
+  return valeur == null ? Colors.grey : Color(0xFF000000 | valeur);
 }

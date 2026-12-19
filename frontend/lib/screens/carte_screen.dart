@@ -6,7 +6,7 @@ import '../data/transport_repository.dart';
 import '../models/arret.dart';
 import '../models/bus.dart';
 import '../services/localisation_service.dart';
-import '../utils/circuit.dart';
+import '../utils/geo.dart';
 import '../utils/format.dart';
 import '../widgets/carte_de_base.dart';
 import 'arret_screen.dart';
@@ -38,9 +38,7 @@ class _CarteScreenState extends State<CarteScreen> {
   }
 
   void _ouvrirArret(Arret arret) {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => ArretScreen(arretId: arret.id)),
-    );
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => ArretScreen(arretId: arret.id)));
   }
 
   Future<void> _centrerSurMoi() async {
@@ -50,8 +48,9 @@ class _CarteScreenState extends State<CarteScreen> {
   }
 
   Arret _arretLePlusProche(LatLng position) {
-    return _repo.arrets.reduce((a, b) =>
-        distanceEntre(position, a.position) <= distanceEntre(position, b.position) ? a : b);
+    return _repo.arrets.reduce(
+      (a, b) => distanceEntre(position, a.position) <= distanceEntre(position, b.position) ? a : b,
+    );
   }
 
   @override
@@ -67,38 +66,59 @@ class _CarteScreenState extends State<CarteScreen> {
                 stream: _repo.busEnDirect,
                 initialData: _repo.busActuels,
                 builder: (context, snapshot) {
-                  final bus = snapshot.data ?? const <Bus>[];
-                  return FlutterMap(
-                    mapController: _mapController,
-                    options: MapOptions(
-                      initialCenter: maPosition ?? LocalisationService.positionParDefaut,
-                      initialZoom: 13.5,
-                    ),
+                  // En cas d'erreur, on garde les dernières positions connues.
+                  final bus = snapshot.hasError ? _repo.busActuels : snapshot.data ?? const <Bus>[];
+                  return Stack(
                     children: [
-                      coucheOpenStreetMap(),
-                      PolylineLayer(
-                        polylines: [
-                          for (final ligne in _repo.lignes)
-                            Polyline(
-                              points: [for (final id in ligne.arretIds) _repo.arret(id).position],
-                              color: ligne.couleur.withValues(alpha: 0.6),
-                              strokeWidth: 4,
+                      FlutterMap(
+                        mapController: _mapController,
+                        options: MapOptions(
+                          initialCenter: maPosition ?? LocalisationService.positionParDefaut,
+                          initialZoom: 13.5,
+                        ),
+                        children: [
+                          coucheOpenStreetMap(),
+                          PolylineLayer(
+                            polylines: [
+                              for (final ligne in _repo.lignes)
+                                Polyline(
+                                  points: [
+                                    for (final id in ligne.arretIds) _repo.arret(id).position,
+                                  ],
+                                  color: ligne.couleur.withValues(alpha: 0.6),
+                                  strokeWidth: 4,
+                                ),
+                            ],
+                          ),
+                          MarkerLayer(
+                            markers: [
+                              for (final arret in _repo.arrets)
+                                marqueurArret(arret, onTap: () => _ouvrirArret(arret)),
+                            ],
+                          ),
+                          MarkerLayer(
+                            markers: [
+                              for (final b in bus) marqueurBus(b, _repo.ligne(b.ligneId)),
+                              if (maPosition != null) marqueurClient(maPosition),
+                            ],
+                          ),
+                          attributionOpenStreetMap(),
+                        ],
+                      ),
+                      if (snapshot.hasError)
+                        Positioned(
+                          left: 12,
+                          right: 12,
+                          bottom: 100,
+                          child: Card(
+                            color: Colors.red.shade50,
+                            child: ListTile(
+                              leading: const Icon(Icons.cloud_off),
+                              title: const Text('Position des bus indisponible'),
+                              subtitle: Text(snapshot.error.toString()),
                             ),
-                        ],
-                      ),
-                      MarkerLayer(
-                        markers: [
-                          for (final arret in _repo.arrets)
-                            marqueurArret(arret, onTap: () => _ouvrirArret(arret)),
-                        ],
-                      ),
-                      MarkerLayer(
-                        markers: [
-                          for (final b in bus) marqueurBus(b, _repo.ligne(b.ligneId)),
-                          if (maPosition != null) marqueurClient(maPosition),
-                        ],
-                      ),
-                      attributionOpenStreetMap(),
+                          ),
+                        ),
                     ],
                   );
                 },
@@ -129,14 +149,16 @@ class _CarteScreenState extends State<CarteScreen> {
                   left: 12,
                   right: 80,
                   bottom: 24,
-                  child: Builder(builder: (context) {
-                    final arret = _arretLePlusProche(maPosition);
-                    return _CarteArretProche(
-                      arret: arret,
-                      distance: distanceEntre(maPosition, arret.position),
-                      onTap: () => _ouvrirArret(arret),
-                    );
-                  }),
+                  child: Builder(
+                    builder: (context) {
+                      final arret = _arretLePlusProche(maPosition);
+                      return _CarteArretProche(
+                        arret: arret,
+                        distance: distanceEntre(maPosition, arret.position),
+                        onTap: () => _ouvrirArret(arret),
+                      );
+                    },
+                  ),
                 ),
             ],
           );

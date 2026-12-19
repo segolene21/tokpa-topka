@@ -25,11 +25,7 @@ class LigneScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: Row(
-          children: [
-            BadgeLigne(ligne),
-            const SizedBox(width: 12),
-            Text('Ligne ${ligne.numero}'),
-          ],
+          children: [BadgeLigne(ligne), const SizedBox(width: 12), Text('Ligne ${ligne.numero}')],
         ),
       ),
       body: Column(
@@ -83,9 +79,9 @@ class LigneScreen extends StatelessWidget {
                   ),
                   title: Text(arret.nom),
                   trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => ArretScreen(arretId: arret.id)),
-                  ),
+                  onTap: () =>
+                      Navigator.of(context)
+                          .push(MaterialPageRoute(builder: (_) => ArretScreen(arretId: arret.id))),
                 );
               },
             ),
