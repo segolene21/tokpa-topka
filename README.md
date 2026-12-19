@@ -2,67 +2,89 @@
 
 Application mobile pour les usagers des bus Tokpa-Tokpa.
 
-## Fonctionnalités (version 1)
+## Fonctionnalités 
 
 1. **Carte** : ma position, les arrêts proches et les bus en service en temps réel
 2. **Détail d'un arrêt** : lignes desservies et temps d'arrivée du prochain bus
 3. **Lignes et tarifs** : liste des lignes, itinéraire et prix en FCFA
 4. **Où aller ?** : arrêt le plus proche, ligne à prendre, prix et temps d'attente
 
+## Organisation du dépôt
+
+```
+tokpa-topka/
+├── backend/     API REST (Python, FastAPI) et simulateur de bus
+├── frontend/    Application mobile (Flutter)
+└── docs/        Rapport PDF
+```
+
+```
+Application chauffeur ──POST position──▶            ◀──GET arrêts, lignes, bus,──  Application client
+   (ou simulateur)                       API FastAPI       temps d'arrivée, trajets      (Flutter)
+                                             │
+                                     donnees.json (arrêts, lignes, tarifs)
+                                     + positions des bus en mémoire
+```
+
 ## Technologies
 
-- [Flutter](https://flutter.dev) (Android et iOS)
-- `flutter_map` + OpenStreetMap pour la carte
-- Firebase Firestore pour les données et les positions des bus en temps réel
+- **Back** : [FastAPI](https://fastapi.tiangolo.com) (Python)
+- **Front** : [Flutter](https://flutter.dev) (Android et iOS), `flutter_map` + OpenStreetMap pour la carte
 
 ## Lancer le projet
 
+### 1. Le back (API)
+
 ```bash
+cd backend
+python -m venv .venv
+.venv\Scripts\activate          # Windows  (Mac/Linux : source .venv/bin/activate)
+pip install -r requirements.txt
+uvicorn app.main:app --reload
+```
+
+Documentation interactive de l'API : http://127.0.0.1:8000/docs
+
+### 2. Le simulateur de bus (dans un deuxième terminal)
+
+```bash
+cd backend
+.venv\Scripts\activate
+python simulateur.py
+```
+
+### 3. Le front (application)
+
+```bash
+cd frontend
 flutter pub get
-flutter run
+flutter run -d chrome        # dans le navigateur, sur le même PC que l'API
 ```
 
-## Organisation du code
+Sur un émulateur Android, l'application trouve l'API toute seule. Sur un vrai
+téléphone (connecté au même Wi-Fi que le PC), il faut lancer l'API avec
+`--host 0.0.0.0` et donner l'adresse IP du PC à l'application :
 
-```
-lib/
-  main.dart                     Point d'entrée
-  app.dart                      Thème et barre de navigation (Carte, Lignes, Où aller ?)
-  models/                       Arret, Ligne, Bus
-  data/
-    donnees_fictives.dart       Arrêts, lignes, tarifs et bus de test (À REMPLACER)
-    transport_repository.dart   Source unique des données + simulation des bus
-  services/
-    localisation_service.dart   Position GPS du client
-  utils/
-    circuit.dart                Parcours aller-retour d'une ligne, calcul des passages
-    format.dart                 Affichage des distances, durées et prix
-  screens/
-    carte_screen.dart           Écran 1 : carte, arrêts, bus en direct
-    arret_screen.dart           Écran 2 : détail d'un arrêt, prochains bus
-    lignes_screen.dart          Écran 3 : liste des lignes et tarifs
-    ligne_screen.dart           Écran 3 : détail d'une ligne
-    ou_aller_screen.dart        Écran 4 : recherche de trajet
-  widgets/                      Éléments réutilisables (badge de ligne, marqueurs)
+```bash
+flutter run --dart-define=API_URL=http://192.168.1.20:8000
 ```
 
-### Comment est calculé le temps d'arrivée ?
+Détails : [backend/README.md](backend/README.md) et [frontend/README.md](frontend/README.md).
+
+## Comment est calculé le temps d'arrivée ?
 
 Chaque ligne est vue comme une boucle aller-retour (A → B → C → B → A).
-On connaît la position de chaque bus sur cette boucle : le temps d'arrivée
-à un arrêt est la distance qui reste jusqu'à l'arrêt divisée par la vitesse
-du bus (20 km/h par défaut si le bus est arrêté).
+Le serveur situe chaque bus sur cette boucle à partir de sa position GPS :
+le temps d'arrivée à un arrêt est la distance qui reste jusqu'à l'arrêt
+divisée par la vitesse du bus (20 km/h par défaut si le bus est arrêté).
 
-### Données de test
+## État du projet
 
-Pour l'instant, les bus sont **simulés** dans `transport_repository.dart`,
-et les arrêts, lignes et tarifs de `donnees_fictives.dart` sont **inventés**.
-Prochaines étapes :
-
-1. Relever sur le terrain les vrais arrêts (coordonnées GPS), lignes et tarifs.
-2. Les stocker dans Firebase Firestore.
-3. Créer l'application chauffeur qui envoie la position des bus.
-4. Remplacer la simulation par les positions reçues de Firestore.
+- Les arrêts, lignes et tarifs de `backend/app/data/donnees.json` sont **fictifs** :
+  à remplacer par les données relevées sur le terrain.
+- Les bus sont simulés par `backend/simulateur.py` en attendant l'application chauffeur.
+- L'application Flutter récupère toutes ses données auprès de l'API.
+- Captures d'écran de l'application : [docs/captures](docs/captures).
 
 ## Contribuer
 
