@@ -43,6 +43,12 @@ class Bus(BaseModel):
     derniere_maj: datetime = Field(description="Heure de la dernière position reçue (UTC)")
 
 
+class BusFlotte(BaseModel):
+    id: str = Field(examples=["bus1"])
+    ligne_id: str = Field(examples=["l1"])
+    immatriculation: str = Field(examples=["AB 1234 RB"])
+
+
 class PositionBus(BaseModel):
     """Position envoyée par l'application chauffeur (ou le simulateur)."""
 

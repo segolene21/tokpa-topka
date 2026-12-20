@@ -104,6 +104,12 @@ def liste_bus(ligne: str | None = Query(None, description="Ne garder que cette l
     return [b for b in bus if ligne is None or b.ligne_id == ligne]
 
 
+@app.get("/flotte", tags=["Bus"], summary="Tous les bus du réseau",
+         description="Liste de tous les bus, en service ou non. Utilisée par l'application chauffeur.")
+def flotte() -> list[schemas.BusFlotte]:
+    return [schemas.BusFlotte(**b) for b in reseau.bus.values()]
+
+
 @app.post(
     "/bus/{bus_id}/position",
     tags=["Bus"],
