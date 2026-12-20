@@ -53,6 +53,7 @@ tests/             Tests automatiques (pytest)
 | GET | `/lignes` | Lignes et tarifs |
 | GET | `/lignes/{id}` | Détail d'une ligne avec ses arrêts |
 | GET | `/bus` | Bus en service et leur position (filtre : `ligne`) |
+| GET | `/flotte` | Liste de tous les bus du réseau, en service ou non |
 | POST | `/bus/{id}/position` | Le chauffeur (ou le simulateur) envoie la position du bus |
 | GET | `/trajets?destination=…&lat=…&lng=…` | Comment aller à un arrêt depuis la position du client |
 

@@ -1,14 +1,18 @@
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 
 from app import main
 from app.reseau import Reseau
 
+DONNEES_TEST = Path(__file__).parent / "donnees_test.json"
+
 
 @pytest.fixture
 def client(monkeypatch):
     # Un réseau neuf pour chaque test : aucune position de bus enregistrée.
-    monkeypatch.setattr(main, "reseau", Reseau())
+    monkeypatch.setattr(main, "reseau", Reseau(DONNEES_TEST))
     return TestClient(main.app)
 
 
@@ -117,3 +121,9 @@ def test_sens_envoye_par_le_chauffeur(client):
     # Bus 1 sur l'Étoile Rouge, déclaré au retour vers Dantokpa.
     reponse = client.post("/bus/bus1/position", json={"lat": 6.3790, "lng": 2.4130, "sens": "retour"})
     assert reponse.json()["direction"] == "Marché Dantokpa"
+
+
+def test_flotte(client):
+    flotte = client.get("/flotte").json()
+    assert len(flotte) == 5
+    assert flotte[0] == {"id": "bus1", "ligne_id": "l1", "immatriculation": "AB 1234 RB"}

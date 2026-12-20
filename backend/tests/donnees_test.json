@@ -1,0 +1,48 @@
+{
+  "_commentaire": "Données fictives pour les tests : coordonnées approximatives, lignes et tarifs inventés. À remplacer par les données relevées sur le terrain.",
+  "arrets": [
+    { "id": "dantokpa", "nom": "Marché Dantokpa", "lat": 6.3725, "lng": 2.4317 },
+    { "id": "zongo", "nom": "Zongo", "lat": 6.3712, "lng": 2.4232 },
+    { "id": "etoile_rouge", "nom": "Étoile Rouge", "lat": 6.3790, "lng": 2.4130 },
+    { "id": "sainte_rita", "nom": "Sainte Rita", "lat": 6.3808, "lng": 2.4045 },
+    { "id": "vedoko", "nom": "Vèdoko", "lat": 6.3830, "lng": 2.3900 },
+    { "id": "agla", "nom": "Agla", "lat": 6.3920, "lng": 2.3700 },
+    { "id": "godomey", "nom": "Carrefour Godomey", "lat": 6.3990, "lng": 2.3350 },
+    { "id": "saint_michel", "nom": "Carrefour Saint-Michel", "lat": 6.3655, "lng": 2.4220 },
+    { "id": "jonquet", "nom": "Jonquet", "lat": 6.3600, "lng": 2.4150 },
+    { "id": "cadjehoun", "nom": "Cadjèhoun", "lat": 6.3570, "lng": 2.3870 },
+    { "id": "fidjrosse", "nom": "Fidjrossè", "lat": 6.3610, "lng": 2.3550 },
+    { "id": "ancien_pont", "nom": "Ancien Pont", "lat": 6.3630, "lng": 2.4400 },
+    { "id": "akpakpa", "nom": "Akpakpa PK3", "lat": 6.3660, "lng": 2.4600 }
+  ],
+  "lignes": [
+    {
+      "id": "l1",
+      "numero": "1",
+      "couleur": "#1E88E5",
+      "tarif": 300,
+      "arret_ids": ["dantokpa", "zongo", "etoile_rouge", "sainte_rita", "vedoko", "agla", "godomey"]
+    },
+    {
+      "id": "l2",
+      "numero": "2",
+      "couleur": "#E53935",
+      "tarif": 250,
+      "arret_ids": ["dantokpa", "saint_michel", "jonquet", "cadjehoun", "fidjrosse"]
+    },
+    {
+      "id": "l3",
+      "numero": "3",
+      "couleur": "#8E24AA",
+      "tarif": 200,
+      "arret_ids": ["dantokpa", "ancien_pont", "akpakpa"]
+    }
+  ],
+  "bus": [
+    { "id": "bus1", "ligne_id": "l1", "immatriculation": "AB 1234 RB" },
+    { "id": "bus2", "ligne_id": "l1", "immatriculation": "AB 5678 RB" },
+    { "id": "bus3", "ligne_id": "l2", "immatriculation": "BC 2468 RB" },
+    { "id": "bus4", "ligne_id": "l2", "immatriculation": "BC 1357 RB" },
+    { "id": "bus5", "ligne_id": "l3", "immatriculation": "CD 9876 RB" }
+  ]
+}
