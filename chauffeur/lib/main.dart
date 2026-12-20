@@ -15,21 +15,19 @@ const String apiParDefaut = 'http://127.0.0.1:8000';
 // Données
 // ---------------------------------------------------------------------------
 
-/// Bus connus de l'API (copie de backend/app/data/donnees.json).
+/// Un bus de la flotte (fourni par l'API : GET /flotte).
 class Bus {
   final String id;
   final String immatriculation;
   final String ligneId;
   const Bus(this.id, this.immatriculation, this.ligneId);
-}
 
-const List<Bus> tousLesBus = [
-  Bus('bus1', 'AB 1234 RB', 'l1'),
-  Bus('bus2', 'AB 5678 RB', 'l1'),
-  Bus('bus3', 'BC 2468 RB', 'l2'),
-  Bus('bus4', 'BC 1357 RB', 'l2'),
-  Bus('bus5', 'CD 9876 RB', 'l3'),
-];
+  factory Bus.fromJson(Map<String, dynamic> j) => Bus(
+        j['id'] as String,
+        j['immatriculation'] as String,
+        j['ligne_id'] as String,
+      );
+}
 
 class Ligne {
   final String id;
@@ -113,6 +111,7 @@ class _AccueilPageState extends State<AccueilPage> {
   late Future<List<Ligne>> _lignes;
   Ligne? _ligne;
   Bus? _bus;
+  List<Bus> _flotte = [];
 
   @override
   void initState() {
@@ -126,16 +125,24 @@ class _AccueilPageState extends State<AccueilPage> {
     super.dispose();
   }
 
+  /// Charge les lignes (GET /lignes) et les bus (GET /flotte).
   Future<List<Ligne>> _charger() async {
     final url = _nettoyerUrl(_apiCtrl.text);
-    final r = await http
-        .get(Uri.parse('$url/lignes'))
-        .timeout(const Duration(seconds: 6));
-    if (r.statusCode != 200) {
-      throw Exception('Le serveur a répondu ${r.statusCode}');
+    final reponses = await Future.wait([
+      http.get(Uri.parse('$url/lignes')),
+      http.get(Uri.parse('$url/flotte')),
+    ]).timeout(const Duration(seconds: 6));
+    for (final r in reponses) {
+      if (r.statusCode != 200) {
+        throw Exception('Le serveur a répondu ${r.statusCode}');
+      }
     }
-    final data = jsonDecode(utf8.decode(r.bodyBytes)) as List;
-    return data
+    final lignes = jsonDecode(utf8.decode(reponses[0].bodyBytes)) as List;
+    final flotte = jsonDecode(utf8.decode(reponses[1].bodyBytes)) as List;
+    _flotte = flotte
+        .map((e) => Bus.fromJson(e as Map<String, dynamic>))
+        .toList();
+    return lignes
         .map((e) => Ligne.fromJson(e as Map<String, dynamic>))
         .toList();
   }
@@ -163,7 +170,7 @@ class _AccueilPageState extends State<AccueilPage> {
     final theme = Theme.of(context);
     final busDeLaLigne = _ligne == null
         ? <Bus>[]
-        : tousLesBus.where((b) => b.ligneId == _ligne!.id).toList();
+        : _flotte.where((b) => b.ligneId == _ligne!.id).toList();
 
     return Scaffold(
       appBar: AppBar(
@@ -211,7 +218,7 @@ class _AccueilPageState extends State<AccueilPage> {
                       children: [
                         const Text(
                           "Impossible de joindre le serveur. Vérifie que l'API "
-                          "est lancée et que l'adresse est correcte.",
+                          "est lancée et à jour, et que l'adresse est correcte.",
                         ),
                         const SizedBox(height: 8),
                         FilledButton.tonalIcon(
@@ -243,19 +250,22 @@ class _AccueilPageState extends State<AccueilPage> {
             const SizedBox(height: 24),
             Text('2. Choisis ton bus', style: theme.textTheme.titleMedium),
             const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final b in busDeLaLigne)
-                  ChoiceChip(
-                    avatar: const Icon(Icons.directions_bus, size: 18),
-                    label: Text(b.immatriculation),
-                    selected: _bus?.id == b.id,
-                    onSelected: (_) => setState(() => _bus = b),
-                  ),
-              ],
-            ),
+            if (busDeLaLigne.isEmpty)
+              const Text('Aucun bus n\'est affecté à cette ligne.')
+            else
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final b in busDeLaLigne)
+                    ChoiceChip(
+                      avatar: const Icon(Icons.directions_bus, size: 18),
+                      label: Text(b.immatriculation),
+                      selected: _bus?.id == b.id,
+                      onSelected: (_) => setState(() => _bus = b),
+                    ),
+                ],
+              ),
           ],
           const SizedBox(height: 32),
           FilledButton.icon(
