@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/transport_repository.dart';
 import '../models/passage.dart';
+import '../services/favoris_service.dart';
 import '../services/localisation_service.dart';
 import '../utils/format.dart';
 import '../utils/geo.dart';
@@ -32,7 +33,19 @@ class _ArretScreenState extends State<ArretScreen> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(title: Text(arret.nom)),
+      appBar: AppBar(
+  title: Text(arret.nom),
+  actions: [
+    ValueListenableBuilder<Set<String>>(
+      valueListenable: FavorisService.instance.favoris,
+      builder: (context, favoris, _) => IconButton(
+        tooltip: 'Favori',
+        icon: Icon(favoris.contains(arret.id) ? Icons.star : Icons.star_border),
+        onPressed: () => FavorisService.instance.basculer(arret.id),
+      ),
+    ),
+  ],
+),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
