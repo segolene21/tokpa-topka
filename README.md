@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/logo_horizontal.png" alt="Logo Tokpa-Tokpa" width="500">
+</p>
+
 # Tokpa-Tokpa
 
 Application mobile pour les usagers des bus Tokpa-Tokpa.
