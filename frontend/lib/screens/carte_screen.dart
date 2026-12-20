@@ -56,7 +56,15 @@ class _CarteScreenState extends State<CarteScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Tokpa-Tokpa')),
+      appBar: AppBar(
+        title: Row(
+          children: [
+            Image.asset('assets/bus.png', height: 26),
+            const SizedBox(width: 10),
+            const Text('Tokpa-Tokpa'),
+          ],
+        ),
+      ),
       body: ValueListenableBuilder<LatLng?>(
         valueListenable: _localisation.position,
         builder: (context, maPosition, _) {

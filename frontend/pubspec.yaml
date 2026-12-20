@@ -67,6 +67,7 @@ flutter:
   # Logo de l'appli
   assets:
     - assets/logo.png
+    - assets/bus.png
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images
