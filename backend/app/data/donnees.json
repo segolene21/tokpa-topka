@@ -1,103 +1,37 @@
 {
-  "_commentaire": "Réseau Tokpa-Tokpa : arrêts (positions GPS), lignes avec leurs arrêts dans l'ordre de l'aller, tarifs en FCFA et bus.",
+  "_commentaire": "Données de démonstration : trajets et tarifs en partie renseignés par l'équipe, bus et certains arrêts simulés, coordonnées approximatives.",
   "arrets": [
-    { "id": "dantokpa", "nom": "Marché Dantokpa", "lat": 6.3725, "lng": 2.4317 },
-    { "id": "zongo", "nom": "Zongo", "lat": 6.3712, "lng": 2.4232 },
-    { "id": "etoile_rouge", "nom": "Étoile Rouge", "lat": 6.3790, "lng": 2.4130 },
-    { "id": "sainte_rita", "nom": "Sainte Rita", "lat": 6.3808, "lng": 2.4045 },
-    { "id": "vedoko", "nom": "Vèdoko", "lat": 6.3830, "lng": 2.3900 },
-    { "id": "agla", "nom": "Agla", "lat": 6.3920, "lng": 2.3700 },
-    { "id": "godomey", "nom": "Carrefour Godomey", "lat": 6.3990, "lng": 2.3350 },
-    { "id": "saint_michel", "nom": "Carrefour Saint-Michel", "lat": 6.3655, "lng": 2.4220 },
-    { "id": "jonquet", "nom": "Jonquet", "lat": 6.3600, "lng": 2.4150 },
-    { "id": "cadjehoun", "nom": "Cadjèhoun", "lat": 6.3570, "lng": 2.3870 },
-    { "id": "fidjrosse", "nom": "Fidjrossè", "lat": 6.3610, "lng": 2.3550 },
-    { "id": "ancien_pont", "nom": "Ancien Pont", "lat": 6.3630, "lng": 2.4400 },
-    { "id": "akpakpa", "nom": "Akpakpa PK3", "lat": 6.3660, "lng": 2.4600 },
-    { "id": "gbegamey", "nom": "Gbégamey", "lat": 6.3705, "lng": 2.4020 },
-    { "id": "stade_amitie", "nom": "Stade de l'Amitié", "lat": 6.3870, "lng": 2.3830 },
-    { "id": "uac", "nom": "Université d'Abomey-Calavi", "lat": 6.4155, "lng": 2.3410 },
-    { "id": "calavi_kpota", "nom": "Calavi Kpota", "lat": 6.4480, "lng": 2.3560 },
-    { "id": "ganhi", "nom": "Ganhi", "lat": 6.3580, "lng": 2.4300 },
-    { "id": "haie_vive", "nom": "Haie Vive", "lat": 6.3580, "lng": 2.3950 },
-    { "id": "fidjrosse_plage", "nom": "Fidjrossè Plage", "lat": 6.3530, "lng": 2.3450 },
-    { "id": "sainte_cecile", "nom": "Sainte-Cécile", "lat": 6.3700, "lng": 2.4700 },
-    { "id": "pk10", "nom": "Carrefour PK10", "lat": 6.3830, "lng": 2.5000 },
-    { "id": "houeyiho", "nom": "Houéyiho", "lat": 6.3760, "lng": 2.3880 },
-    { "id": "menontin", "nom": "Ménontin", "lat": 6.3950, "lng": 2.3950 },
-    { "id": "cocotomey", "nom": "Cocotomey", "lat": 6.4120, "lng": 2.3200 }
+    {"id": "dantokpa", "nom": "Marché Dantokpa (Tokpa)", "lat": 6.3719, "lng": 2.4348},
+    {"id": "pahou", "nom": "Pahou", "lat": 6.3853, "lng": 2.2102},
+    {"id": "hevie", "nom": "Hêvié", "lat": 6.388, "lng": 2.2719},
+    {"id": "cocotomey", "nom": "Cocotomey", "lat": 6.3883, "lng": 2.3008},
+    {"id": "godomey", "nom": "Godomey", "lat": 6.3878, "lng": 2.3515},
+    {"id": "vodje", "nom": "Vodjè", "lat": 6.3672, "lng": 2.4044},
+    {"id": "etoile_rouge", "nom": "Étoile Rouge", "lat": 6.3715, "lng": 2.4098},
+    {"id": "glo", "nom": "Glo", "lat": 6.5586, "lng": 2.3009},
+    {"id": "missessinto", "nom": "Missessinto", "lat": 6.5153, "lng": 2.3631},
+    {"id": "adjagbo", "nom": "Adjagbo", "lat": 6.4503, "lng": 2.3468},
+    {"id": "arconville", "nom": "Arconville", "lat": 6.4732, "lng": 2.3565},
+    {"id": "uac", "nom": "UAC Grand Portail", "lat": 6.416, "lng": 2.3464},
+    {"id": "akpakpa", "nom": "Akpakpa PK3", "lat": 6.3708, "lng": 2.4617},
+    {"id": "ouidah", "nom": "Ouidah (gare)", "lat": 6.3581, "lng": 2.0857},
+    {"id": "porto_novo", "nom": "Porto-Novo (gare)", "lat": 6.4784, "lng": 2.6217},
+    {"id": "seme", "nom": "Sèmè", "lat": 6.3725, "lng": 2.6301},
+    {"id": "ekpe", "nom": "Ekpè", "lat": 6.3728, "lng": 2.546},
+    {"id": "pk10", "nom": "PK10", "lat": 6.3752, "lng": 2.5245}
   ],
   "lignes": [
-    {
-      "id": "l1",
-      "numero": "1",
-      "couleur": "#1E88E5",
-      "tarif": 300,
-      "arret_ids": ["dantokpa", "zongo", "etoile_rouge", "sainte_rita", "vedoko", "agla", "godomey"]
-    },
-    {
-      "id": "l2",
-      "numero": "2",
-      "couleur": "#E53935",
-      "tarif": 250,
-      "arret_ids": ["dantokpa", "saint_michel", "jonquet", "cadjehoun", "fidjrosse"]
-    },
-    {
-      "id": "l3",
-      "numero": "3",
-      "couleur": "#8E24AA",
-      "tarif": 200,
-      "arret_ids": ["dantokpa", "ancien_pont", "akpakpa"]
-    },
-    {
-      "id": "l4",
-      "numero": "4",
-      "couleur": "#FB8C00",
-      "tarif": 350,
-      "arret_ids": ["zongo", "gbegamey", "stade_amitie", "godomey", "uac", "calavi_kpota"]
-    },
-    {
-      "id": "l5",
-      "numero": "5",
-      "couleur": "#43A047",
-      "tarif": 300,
-      "arret_ids": ["dantokpa", "ancien_pont", "akpakpa", "sainte_cecile", "pk10"]
-    },
-    {
-      "id": "l6",
-      "numero": "6",
-      "couleur": "#00897B",
-      "tarif": 250,
-      "arret_ids": ["ganhi", "jonquet", "haie_vive", "cadjehoun", "fidjrosse", "fidjrosse_plage"]
-    },
-    {
-      "id": "l7",
-      "numero": "7",
-      "couleur": "#6D4C41",
-      "tarif": 200,
-      "arret_ids": ["sainte_rita", "houeyiho", "menontin", "godomey", "cocotomey"]
-    }
+    {"id": "l1", "numero": "1", "couleur": "#1E88E5", "tarif": 500, "arret_ids": ["pahou", "hevie", "cocotomey", "godomey", "vodje", "etoile_rouge", "dantokpa"]},
+    {"id": "l2", "numero": "2", "couleur": "#E53935", "tarif": 800, "arret_ids": ["glo", "missessinto", "arconville", "adjagbo", "uac", "godomey", "vodje", "etoile_rouge", "dantokpa"]},
+    {"id": "l3", "numero": "3", "couleur": "#8E24AA", "tarif": 800, "arret_ids": ["porto_novo", "seme", "ekpe", "pk10", "akpakpa", "dantokpa"]},
+    {"id": "l4", "numero": "4", "couleur": "#43A047", "tarif": 1300, "arret_ids": ["ouidah", "pahou", "hevie", "cocotomey", "godomey", "vodje", "etoile_rouge", "dantokpa"]}
   ],
   "bus": [
-    { "id": "bus1", "ligne_id": "l1", "immatriculation": "AB 1234 RB" },
-    { "id": "bus2", "ligne_id": "l1", "immatriculation": "AB 5678 RB" },
-    { "id": "bus3", "ligne_id": "l2", "immatriculation": "BC 2468 RB" },
-    { "id": "bus4", "ligne_id": "l2", "immatriculation": "BC 1357 RB" },
-    { "id": "bus5", "ligne_id": "l3", "immatriculation": "CD 9876 RB" },
-    { "id": "bus6", "ligne_id": "l4", "immatriculation": "DE 3141 RB" },
-    { "id": "bus7", "ligne_id": "l4", "immatriculation": "DE 2718 RB" },
-    { "id": "bus8", "ligne_id": "l5", "immatriculation": "EF 1618 RB" },
-    { "id": "bus9", "ligne_id": "l6", "immatriculation": "FG 4242 RB" },
-    { "id": "bus10", "ligne_id": "l6", "immatriculation": "FG 7070 RB" },
-    { "id": "bus11", "ligne_id": "l7", "immatriculation": "GH 5050 RB" },
-    { "id": "bus12", "ligne_id": "l3", "immatriculation": "CD 1111 RB" }
-  ],
-  "chauffeurs": [
-    {"identifiant": "chauffeur1", "nom": "Chauffeur 1", "sel": "07cebd826a9a9db654cf59831b6b2e70", "empreinte": "e22b2c9aa08752f757f5d95ded120b13053b8939948824a275024d8e155e382d"},
-    {"identifiant": "chauffeur2", "nom": "Chauffeur 2", "sel": "e35c4c418ab1e6e824b794a5040dce99", "empreinte": "6d2ecd74d165e454df78ff8ccc799b8ebaad4d47b1caa294cfa1b005db8a80c7"},
-    {"identifiant": "chauffeur3", "nom": "Chauffeur 3", "sel": "2d3daa6a4e6250b501a066816c3fcb9e", "empreinte": "33ddc5a7723a15da237d824aba5333c7bfb48fbe0ab34cb53ba99fcaad9ab1b7"},
-    {"identifiant": "chauffeur4", "nom": "Chauffeur 4", "sel": "e3fa317daeb294d1b51b60c52de8df32", "empreinte": "25e02636f230e8a228f3323b633b47516874deb08bac2d80eb8fd06243d1e562"},
-    {"identifiant": "chauffeur5", "nom": "Chauffeur 5", "sel": "b69aef3d3b70ee88e04130c9461f3d95", "empreinte": "df17abfab612127d6a30d7a73683203e1f4479e25f325c25d26436089c213dcc"},
-    {"identifiant": "chauffeur6", "nom": "Chauffeur 6", "sel": "da181ddd51c3d30a25fbd9953087aadf", "empreinte": "ad65f77c2b0022c6a156e6bb89c4a6bac48d99458172e6f05de46654c05b4507"}
+    {"id": "bus1", "ligne_id": "l1", "immatriculation": "AB 1234 RB"},
+    {"id": "bus2", "ligne_id": "l1", "immatriculation": "AB 5678 RB"},
+    {"id": "bus3", "ligne_id": "l2", "immatriculation": "BC 2468 RB"},
+    {"id": "bus4", "ligne_id": "l2", "immatriculation": "BC 1357 RB"},
+    {"id": "bus5", "ligne_id": "l3", "immatriculation": "CD 9876 RB"},
+    {"id": "bus6", "ligne_id": "l4", "immatriculation": "DE 2345 RB"}
   ]
 }
