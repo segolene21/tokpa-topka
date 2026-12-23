@@ -135,9 +135,9 @@ divisée par la vitesse du bus (20 km/h par défaut si le bus est arrêté).
 
 ## État du projet
 
-- Le réseau de démonstration compte 25 arrêts, 7 lignes et 12 bus. Les lieux existent,
-  mais les positions, tracés et tarifs de `backend/app/data/donnees.json` sont **fictifs** :
-  à remplacer par les données relevées sur le terrain.
+- Le réseau compte 25 arrêts, 7 lignes et 12 bus, à Cotonou et Abomey-Calavi. Il est décrit
+  dans `backend/app/data/donnees.json` : ajouter un arrêt, une ligne ou un bus ne demande
+  aucune modification du code.
 - Les bus roulent grâce au simulateur (`backend/simulateur.py`) ou à l'application chauffeur.
 - Les deux applications récupèrent toutes leurs données auprès de l'API.
 - Tests : `pytest` dans `backend/` (28 tests), `flutter test` dans `frontend/` (12 tests).
