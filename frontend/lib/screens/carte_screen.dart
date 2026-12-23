@@ -16,7 +16,10 @@ import 'arret_screen.dart';
 
 /// Écran 1 : carte avec ma position, les arrêts et les bus en direct.
 class CarteScreen extends StatefulWidget {
-  const CarteScreen({super.key});
+  const CarteScreen({super.key, this.onChoisirTrajet});
+
+  /// Ouvre l'onglet « Où aller ? », où le voyageur indique où il est et où il va.
+  final VoidCallback? onChoisirTrajet;
 
   @override
   State<CarteScreen> createState() => _CarteScreenState();
@@ -26,6 +29,9 @@ class _CarteScreenState extends State<CarteScreen> {
   final _repo = TransportRepository.instance;
   final _localisation = LocalisationService.instance;
   final _mapController = MapController();
+
+  /// Vrai quand le voyageur a fermé le message sur sa position.
+  bool _messagePositionFerme = false;
 
   /// Ligne choisie dans le filtre, ou null pour afficher toutes les lignes.
   String? _ligneFiltre;
@@ -67,6 +73,7 @@ class _CarteScreenState extends State<CarteScreen> {
   }
 
   Future<void> _centrerSurMoi() async {
+    setState(() => _messagePositionFerme = false);
     await _localisation.actualiser();
     if (!mounted) return;
     _mapController.move(_localisation.positionOuDefaut, 15);
@@ -162,8 +169,8 @@ class _CarteScreenState extends State<CarteScreen> {
                             color: Colors.red.shade50,
                             child: ListTile(
                               leading: const Icon(Icons.cloud_off),
-                              title: const Text('Position des bus indisponible'),
-                              subtitle: Text(snapshot.error.toString()),
+                              title: const Text('Pas de connexion'),
+                              subtitle: const Text('Les bus ne sont pas visibles pour le moment.'),
                             ),
                           ),
                         ),
@@ -187,17 +194,38 @@ class _CarteScreenState extends State<CarteScreen> {
                 top: 60,
                 child: ValueListenableBuilder<String?>(
                   valueListenable: _localisation.erreur,
-                  builder: (context, erreur, _) => erreur == null
+                  // Sans position, l'appli marche quand même : on le dit simplement,
+                  // et le voyageur peut fermer le message.
+                  builder: (context, erreur, _) => erreur == null || _messagePositionFerme
                       ? const SizedBox.shrink()
                       : Card(
                           color: Colors.orange.shade50,
-                          child: ListTile(
-                            leading: const Icon(Icons.location_off),
-                            title: Text(erreur),
-                            trailing: TextButton(
-                              onPressed: _centrerSurMoi,
-                              child: const Text('Réessayer'),
-                            ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              ListTile(
+                                leading: const Icon(Icons.location_off),
+                                title: Text(erreur),
+                                subtitle: const Text(
+                                  'Touchez un arrêt sur la carte, ou dites où vous êtes '
+                                  'et où vous allez.',
+                                ),
+                                trailing: IconButton(
+                                  tooltip: 'Fermer',
+                                  icon: const Icon(Icons.close),
+                                  onPressed: () => setState(() => _messagePositionFerme = true),
+                                ),
+                              ),
+                              if (widget.onChoisirTrajet != null)
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(0, 0, 8, 8),
+                                  child: FilledButton.icon(
+                                    onPressed: widget.onChoisirTrajet,
+                                    icon: const Icon(Icons.directions_bus),
+                                    label: const Text('Choisir mon trajet'),
+                                  ),
+                                ),
+                            ],
                           ),
                         ),
                 ),

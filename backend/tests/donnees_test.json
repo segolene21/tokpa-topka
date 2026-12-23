@@ -44,5 +44,8 @@
     { "id": "bus3", "ligne_id": "l2", "immatriculation": "BC 2468 RB" },
     { "id": "bus4", "ligne_id": "l2", "immatriculation": "BC 1357 RB" },
     { "id": "bus5", "ligne_id": "l3", "immatriculation": "CD 9876 RB" }
+  ],
+  "chauffeurs": [
+    {"identifiant": "test", "nom": "Chauffeur de test", "sel": "2dadd8ec315598e94331d22c0b579186", "empreinte": "4802ca4e6143884fedc43ab7985ecee6c94cbed974ed068291d4795dfe761531"}
   ]
 }

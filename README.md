@@ -26,17 +26,34 @@ qui envoient la position de leur bus.
    **filtre par ligne** et l'**arrêt le plus proche** avec son prochain bus
 3. **Détail d'un arrêt** : lignes desservies et temps d'arrivée des prochains bus
 4. **Lignes et tarifs** : liste des lignes, itinéraire et prix en FCFA
-5. **Où aller ?** : arrêt où monter, ligne à prendre, prix, temps de marche et d'attente
+5. **Où aller ?** : deux cases, « Où êtes-vous ? » et « Où allez-vous ? », avec des raccourcis
+   (ma position, favoris, derniers arrêts) et un bouton ⇅ pour le trajet retour ; puis arrêt
+   où monter, ligne à prendre, prix, temps de marche et d'attente
 6. **Arrêts favoris** : enregistrés sur le téléphone, affichés en haut de « Où aller ? »
-7. **À propos** : présentation du projet et de l'équipe
+7. **Sans partager sa position** : tout fonctionne. Dans « Où aller ? », le voyageur
+   choisit l'arrêt où il est (« Où êtes-vous ? ») et celui où il va, et voit
+   les lignes disponibles. Sur la carte, un bouton « Choisir mon trajet » l'y emmène
+8. **À propos** : présentation du projet et de l'équipe
 
 ### Application chauffeur
 
-1. Le chauffeur choisit sa **ligne**, son **bus** et son **sens** (aller ou retour) ;
+1. Le chauffeur se **connecte** avec l'identifiant et le code personnel donnés par
+   l'exploitant (les voyageurs, eux, n'ont jamais besoin de se connecter)
+2. Il choisit sa **ligne**, son **bus** et son **sens** (aller ou retour) ;
    la liste des bus vient de l'API (`GET /flotte`)
-2. Il appuie sur **Démarrer le service** : le téléphone envoie sa position GPS à l'API
-   toutes les 2 secondes, et le bus apparaît sur la carte des clients
-3. L'écran indique si l'envoi fonctionne, l'heure du dernier envoi et la vitesse
+3. Il appuie sur **Démarrer le service** : le téléphone envoie sa position GPS à l'API
+   toutes les 2 secondes, et le bus apparaît sur la carte des clients.
+   L'appli doit rester ouverte à l'écran pendant le service.
+4. L'écran dit simplement si tout va bien (« les voyageurs voient ton bus »)
+5. **Les fois suivantes**, l'appli se souvient de l'identifiant, de la ligne, du bus et
+   du sens : le chauffeur tape son code et démarre en un seul appui (« Mon bus »)
+
+<p align="center">
+  <img src="docs/captures/6-chauffeur-connexion.png" alt="Connexion du chauffeur" width="200">
+  <img src="docs/captures/7-chauffeur-ligne-bus.png" alt="Choix de la ligne et du bus" width="200">
+  <img src="docs/captures/8-chauffeur-service.png" alt="Service en cours" width="200">
+  <img src="docs/captures/9-chauffeur-mon-bus.png" alt="Les fois suivantes : démarrage en un appui" width="200">
+</p>
 
 ## Organisation du dépôt
 
@@ -96,8 +113,23 @@ flutter pub get
 flutter run -d chrome
 ```
 
-Dans l'appli, choisir une ligne, un bus et un sens, puis **Démarrer le service**.
-L'adresse de l'API se règle dans le champ « Serveur » (par défaut `http://127.0.0.1:8000`).
+Dans l'appli, se connecter avec un des comptes chauffeur ci-dessous, choisir une
+ligne, un bus et un sens, puis **Démarrer le service**. L'adresse de l'API se règle
+avec le bouton ⚙ (Réglages) de l'écran de connexion (par défaut `http://127.0.0.1:8000`).
+
+Comptes chauffeur de démonstration :
+
+| Identifiant | Code |
+|---|---|
+| chauffeur1 | 977209 |
+| chauffeur2 | 146926 |
+| chauffeur3 | 826052 |
+| chauffeur4 | 598236 |
+| chauffeur5 | 676420 |
+| chauffeur6 | 249456 |
+
+Pour enregistrer un nouveau chauffeur : `python ajouter_chauffeur.py chauffeur7 "Nom"`
+dans le dossier `backend` (le script affiche son code personnel une seule fois).
 
 > Ne pas utiliser le simulateur et l'appli chauffeur en même temps pour **le même
 > bus** : les deux enverraient des positions différentes et le bus sauterait d'un
@@ -140,7 +172,7 @@ divisée par la vitesse du bus (20 km/h par défaut si le bus est arrêté).
   aucune modification du code.
 - Les bus roulent grâce au simulateur (`backend/simulateur.py`) ou à l'application chauffeur.
 - Les deux applications récupèrent toutes leurs données auprès de l'API.
-- Tests : `pytest` dans `backend/` (28 tests), `flutter test` dans `frontend/` (12 tests).
+- Tests : `pytest` dans `backend/` (35 tests), `flutter test` dans `frontend/` (12 tests).
 
 ## Équipe
 

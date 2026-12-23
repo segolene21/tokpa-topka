@@ -61,14 +61,13 @@ class _ChargementState extends State<Chargement> {
                 const Icon(Icons.cloud_off, size: 64),
                 const SizedBox(height: 16),
                 Text(
-                  'Impossible de charger les données',
+                  'Pas de connexion',
                   style: Theme.of(context).textTheme.titleLarge,
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  '${snapshot.error}\n\nVérifiez que l\'API est lancée à l\'adresse '
-                  '${_repo.urlDeBase}.',
+                  'Vérifiez votre connexion internet, puis réessayez.',
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 24),
@@ -109,7 +108,11 @@ class _AccueilState extends State<Accueil> {
     return Scaffold(
       body: IndexedStack(
         index: _onglet,
-        children: const [CarteScreen(), LignesScreen(), OuAllerScreen()],
+        children: [
+          CarteScreen(onChoisirTrajet: () => setState(() => _onglet = 2)),
+          const LignesScreen(),
+          const OuAllerScreen(),
+        ],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _onglet,
