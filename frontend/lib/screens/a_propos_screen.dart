@@ -9,13 +9,14 @@ class Membre {
   const Membre(this.nom, this.role);
 }
 
-/// Équipe du projet : à compléter ou corriger ici.
+/// Équipe du projet.
 const List<Membre> equipe = [
   Membre('Ségolène DEGUI', 'Coordination, API et application client'),
   Membre('Hans TALABI', 'API : liste des bus (/flotte) et tests'),
   Membre('Eloïne ADJE', 'Application chauffeur'),
-  Membre('Dulcina', 'Arrêts favoris'),
-  Membre('Eriel', 'Logo et icône de l\'application'),
+  Membre('Dulcina DAVID', 'Arrêts favoris'),
+  Membre('Eriel ATTINKANME', 'Logo et icône de l\'application'),
+  Membre('Parmenas ASSOSSOU', 'Membre de l\'équipe'),
 ];
 
 /// Présentation du projet et de l'équipe.
