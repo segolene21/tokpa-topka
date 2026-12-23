@@ -19,8 +19,14 @@ class OuAllerScreen extends StatefulWidget {
 
 class _OuAllerScreenState extends State<OuAllerScreen> {
   final _repo = TransportRepository.instance;
+  final _localisation = LocalisationService.instance;
   final _recherche = TextEditingController();
   Arret? _destination;
+
+  /// Arrêt de départ choisi par le voyageur quand il ne partage pas sa position.
+  Arret? _depart;
+
+  bool get _positionConnue => _localisation.position.value != null;
 
   @override
   void dispose() {
@@ -28,22 +34,53 @@ class _OuAllerScreenState extends State<OuAllerScreen> {
     super.dispose();
   }
 
+  void _choisir(void Function() choix) {
+    FocusScope.of(context).unfocus();
+    _recherche.clear();
+    setState(choix);
+  }
+
+  Future<void> _utiliserMaPosition() async {
+    await _localisation.actualiser();
+    if (mounted) setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) {
+    final Widget corps;
+    if (_destination == null) {
+      corps = _listeArrets(
+        indice: 'Rechercher un arrêt (ex. : Dantokpa)',
+        onChoix: (arret) => _choisir(() => _destination = arret),
+      );
+    } else if (!_positionConnue && _depart == null) {
+      // Sans position, le voyageur indique simplement d'où il part.
+      corps = _listeArrets(
+        indice: 'Rechercher mon arrêt de départ',
+        entete: _EnteteDepart(onUtiliserPosition: _utiliserMaPosition),
+        onChoix: (arret) => _choisir(() => _depart = arret),
+      );
+    } else {
+      corps = _Resultat(
+        // Nouvelle clé si la destination ou le départ change : la recherche repart de zéro.
+        key: ValueKey('${_destination!.id}-${_depart?.id}'),
+        destination: _destination!,
+        depart: _positionConnue ? null : _depart,
+        onChanger: () => setState(() => _destination = null),
+        onChangerDepart: () => setState(() => _depart = null),
+      );
+    }
     return Scaffold(
       appBar: AppBar(title: const Text('Où allez-vous ?')),
-      body: _destination == null
-          ? _choixDestination()
-          : _Resultat(
-              // Une nouvelle clé par destination : la recherche repart de zéro.
-              key: ValueKey(_destination!.id),
-              destination: _destination!,
-              onChanger: () => setState(() => _destination = null),
-            ),
+      body: corps,
     );
   }
 
-  Widget _choixDestination() {
+  Widget _listeArrets({
+    required String indice,
+    required ValueChanged<Arret> onChoix,
+    Widget? entete,
+  }) {
     final filtre = _recherche.text.trim().toLowerCase();
     final arrets =
         _repo.arrets.where((a) => a.nom.toLowerCase().contains(filtre)).toList()
@@ -51,14 +88,15 @@ class _OuAllerScreenState extends State<OuAllerScreen> {
 
     return Column(
       children: [
+        ?entete,
         Padding(
           padding: const EdgeInsets.all(12),
           child: TextField(
             controller: _recherche,
-            decoration: const InputDecoration(
-              prefixIcon: Icon(Icons.search),
-              hintText: 'Rechercher un arrêt (ex. : Dantokpa)',
-              border: OutlineInputBorder(),
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.search),
+              hintText: indice,
+              border: const OutlineInputBorder(),
             ),
             onChanged: (_) => setState(() {}),
           ),
@@ -80,11 +118,11 @@ class _OuAllerScreenState extends State<OuAllerScreen> {
                         if (mesFavoris.isNotEmpty) ...[
                           _titreSection('Mes favoris'),
                           for (final arret in mesFavoris)
-                            _tuileArret(arret, favori: true),
+                            _tuileArret(arret, favori: true, onChoix: onChoix),
                           _titreSection('Tous les arrêts'),
                         ],
                         for (final arret in autres)
-                          _tuileArret(arret, favori: false),
+                          _tuileArret(arret, favori: false, onChoix: onChoix),
                       ],
                     );
                   },
@@ -101,17 +139,43 @@ class _OuAllerScreenState extends State<OuAllerScreen> {
     );
   }
 
-  Widget _tuileArret(Arret arret, {required bool favori}) {
+  Widget _tuileArret(Arret arret, {required bool favori, required ValueChanged<Arret> onChoix}) {
     return ListTile(
       leading: Icon(
         favori ? Icons.star : Icons.place_outlined,
         color: favori ? Colors.amber : null,
       ),
       title: Text(arret.nom),
-      onTap: () {
-        FocusScope.of(context).unfocus();
-        setState(() => _destination = arret);
-      },
+      onTap: () => onChoix(arret),
+    );
+  }
+}
+
+/// Affiché quand le voyageur ne partage pas sa position.
+class _EnteteDepart extends StatelessWidget {
+  const _EnteteDepart({required this.onUtiliserPosition});
+
+  final VoidCallback onUtiliserPosition;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('De quel arrêt partez-vous ?', style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height: 4),
+          const Text(
+            'Votre position n\'est pas partagée : choisissez l\'arrêt où vous attendez le bus.',
+          ),
+          TextButton.icon(
+            onPressed: onUtiliserPosition,
+            icon: const Icon(Icons.my_location),
+            label: const Text('Utiliser plutôt ma position'),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -121,21 +185,27 @@ class _Resultat extends StatefulWidget {
   const _Resultat({
     super.key,
     required this.destination,
+    required this.depart,
     required this.onChanger,
+    required this.onChangerDepart,
   });
 
   final Arret destination;
+
+  /// Arrêt de départ choisi à la main, ou `null` si on utilise la position.
+  final Arret? depart;
   final VoidCallback onChanger;
+  final VoidCallback onChangerDepart;
 
   @override
   State<_Resultat> createState() => _ResultatState();
 }
 
 class _ResultatState extends State<_Resultat> {
-  final _localisation = LocalisationService.instance;
-  late final bool _positionConnue = _localisation.position.value != null;
-  late final Stream<ReponseTrajets> _trajets = TransportRepository.instance
-      .trajetsVers(widget.destination.id, _localisation.positionOuDefaut);
+  late final Stream<ReponseTrajets> _trajets = TransportRepository.instance.trajetsVers(
+    widget.destination.id,
+    widget.depart?.position ?? LocalisationService.instance.positionOuDefaut,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -158,13 +228,14 @@ class _ResultatState extends State<_Resultat> {
             ),
           ],
         ),
-        if (!_positionConnue)
-          const Padding(
-            padding: EdgeInsets.only(bottom: 8),
-            child: Text(
-              'Position inconnue : on part du centre de Cotonou.',
-              style: TextStyle(color: Colors.orange),
-            ),
+        if (widget.depart != null)
+          Row(
+            children: [
+              const Icon(Icons.trip_origin),
+              const SizedBox(width: 8),
+              Expanded(child: Text('Départ : ${widget.depart!.nom}')),
+              TextButton(onPressed: widget.onChangerDepart, child: const Text('Changer')),
+            ],
           ),
         const SizedBox(height: 8),
         StreamBuilder<ReponseTrajets>(
@@ -241,13 +312,15 @@ class _CarteTrajet extends StatelessWidget {
               ],
             ),
             const Divider(height: 24),
-            _Etape(
-              icone: Icons.directions_walk,
-              texte: 'Marchez jusqu\'à ${trajet.depart.nom}',
-              detail:
-                  '${formatDistance(trajet.marche.toDouble())} · '
-                  '${formatDuree(trajet.tempsMarche)}',
-            ),
+            // Inutile de dire de marcher si on est déjà à l'arrêt.
+            if (trajet.marche > 30)
+              _Etape(
+                icone: Icons.directions_walk,
+                texte: 'Marchez jusqu\'à ${trajet.depart.nom}',
+                detail:
+                    '${formatDistance(trajet.marche.toDouble())} · '
+                    '${formatDuree(trajet.tempsMarche)}',
+              ),
             _Etape(
               icone: Icons.directions_bus,
               texte:

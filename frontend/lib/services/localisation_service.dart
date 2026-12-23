@@ -24,7 +24,7 @@ class LocalisationService {
   Future<void> actualiser() async {
     try {
       if (!await Geolocator.isLocationServiceEnabled()) {
-        erreur.value = 'La localisation est désactivée sur le téléphone.';
+        erreur.value = 'La localisation est éteinte sur le téléphone.';
         return;
       }
       var permission = await Geolocator.checkPermission();
@@ -33,7 +33,7 @@ class LocalisationService {
       }
       if (permission == LocationPermission.denied ||
           permission == LocationPermission.deniedForever) {
-        erreur.value = "Autorisez l'accès à la position pour voir les arrêts proches.";
+        erreur.value = 'Position non partagée.';
         return;
       }
       final p = await Geolocator.getCurrentPosition();

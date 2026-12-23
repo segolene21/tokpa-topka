@@ -27,6 +27,9 @@ class _CarteScreenState extends State<CarteScreen> {
   final _localisation = LocalisationService.instance;
   final _mapController = MapController();
 
+  /// Vrai quand le voyageur a fermé le message sur sa position.
+  bool _messagePositionFerme = false;
+
   /// Ligne choisie dans le filtre, ou null pour afficher toutes les lignes.
   String? _ligneFiltre;
 
@@ -67,6 +70,7 @@ class _CarteScreenState extends State<CarteScreen> {
   }
 
   Future<void> _centrerSurMoi() async {
+    setState(() => _messagePositionFerme = false);
     await _localisation.actualiser();
     if (!mounted) return;
     _mapController.move(_localisation.positionOuDefaut, 15);
@@ -187,16 +191,22 @@ class _CarteScreenState extends State<CarteScreen> {
                 top: 60,
                 child: ValueListenableBuilder<String?>(
                   valueListenable: _localisation.erreur,
-                  builder: (context, erreur, _) => erreur == null
+                  // Sans position, l'appli marche quand même : on le dit simplement,
+                  // et le voyageur peut fermer le message.
+                  builder: (context, erreur, _) => erreur == null || _messagePositionFerme
                       ? const SizedBox.shrink()
                       : Card(
                           color: Colors.orange.shade50,
                           child: ListTile(
                             leading: const Icon(Icons.location_off),
                             title: Text(erreur),
-                            trailing: TextButton(
-                              onPressed: _centrerSurMoi,
-                              child: const Text('Réessayer'),
+                            subtitle: const Text(
+                              'Touchez un arrêt sur la carte pour voir ses prochains bus.',
+                            ),
+                            trailing: IconButton(
+                              tooltip: 'Fermer',
+                              icon: const Icon(Icons.close),
+                              onPressed: () => setState(() => _messagePositionFerme = true),
                             ),
                           ),
                         ),

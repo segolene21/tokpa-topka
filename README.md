@@ -28,7 +28,9 @@ qui envoient la position de leur bus.
 4. **Lignes et tarifs** : liste des lignes, itinéraire et prix en FCFA
 5. **Où aller ?** : arrêt où monter, ligne à prendre, prix, temps de marche et d'attente
 6. **Arrêts favoris** : enregistrés sur le téléphone, affichés en haut de « Où aller ? »
-7. **À propos** : présentation du projet et de l'équipe
+7. **Sans partager sa position** : tout fonctionne. On touche un arrêt sur la carte, et
+   « Où aller ? » demande simplement l'arrêt de départ
+8. **À propos** : présentation du projet et de l'équipe
 
 ### Application chauffeur
 
