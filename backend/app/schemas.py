@@ -67,6 +67,19 @@ class PositionBus(BaseModel):
     )
 
 
+class Connexion(BaseModel):
+    """Identifiants saisis par le chauffeur dans son application."""
+
+    identifiant: str = Field(min_length=1, examples=["chauffeur1"])
+    code: str = Field(min_length=1, description="Code personnel donné par l'exploitant")
+
+
+class ReponseConnexion(BaseModel):
+    jeton: str = Field(description="À envoyer avec chaque position, dans l'en-tête Authorization: Bearer <jeton>")
+    identifiant: str = Field(examples=["chauffeur1"])
+    nom: str = Field(examples=["Chauffeur 1"])
+
+
 class ProchainBus(BaseModel):
     bus_id: str = Field(examples=["bus2"])
     immatriculation: str = Field(examples=["AB 5678 RB"])

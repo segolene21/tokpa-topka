@@ -10,10 +10,19 @@ DONNEES_TEST = Path(__file__).parent / "donnees_test.json"
 
 
 @pytest.fixture
-def client(monkeypatch):
+def anonyme(monkeypatch):
     # Un réseau neuf pour chaque test : aucune position de bus enregistrée.
     monkeypatch.setattr(main, "reseau", Reseau(DONNEES_TEST))
     return TestClient(main.app)
+
+
+@pytest.fixture
+def client(anonyme):
+    # Un client connecté avec le compte chauffeur du jeu de test.
+    reponse = anonyme.post("/chauffeurs/connexion", json={"identifiant": "test", "code": "123456"})
+    assert reponse.status_code == 200, reponse.text
+    anonyme.headers["Authorization"] = f"Bearer {reponse.json()['jeton']}"
+    return anonyme
 
 
 def placer_bus(client, bus_id, lat, lng, vitesse=7.0):
@@ -127,3 +136,52 @@ def test_flotte(client):
     flotte = client.get("/flotte").json()
     assert len(flotte) == 5
     assert flotte[0] == {"id": "bus1", "ligne_id": "l1", "immatriculation": "AB 1234 RB"}
+
+
+# ----------------------------------------------------------------------
+# Connexion des chauffeurs
+# ----------------------------------------------------------------------
+
+
+def test_connexion_chauffeur(anonyme):
+    reponse = anonyme.post("/chauffeurs/connexion", json={"identifiant": "test", "code": "123456"})
+    assert reponse.status_code == 200
+    corps = reponse.json()
+    assert corps["nom"] == "Chauffeur de test"
+    assert len(corps["jeton"]) > 20
+
+
+def test_connexion_code_faux(anonyme):
+    reponse = anonyme.post("/chauffeurs/connexion", json={"identifiant": "test", "code": "000000"})
+    assert reponse.status_code == 401
+
+
+def test_connexion_identifiant_inconnu(anonyme):
+    reponse = anonyme.post("/chauffeurs/connexion", json={"identifiant": "personne", "code": "123456"})
+    assert reponse.status_code == 401
+
+
+def test_position_refusee_sans_connexion(anonyme):
+    reponse = anonyme.post("/bus/bus1/position", json={"lat": 6.3725, "lng": 2.4317})
+    assert reponse.status_code == 401
+    assert anonyme.get("/bus").json() == []
+
+
+def test_position_refusee_avec_faux_jeton(anonyme):
+    reponse = anonyme.post(
+        "/bus/bus1/position",
+        json={"lat": 6.3725, "lng": 2.4317},
+        headers={"Authorization": "Bearer jeton-invente"},
+    )
+    assert reponse.status_code == 401
+
+
+def test_voyageur_sans_connexion(anonyme):
+    # Les voyageurs consultent tout sans jamais se connecter.
+    for chemin in ["/arrets", "/lignes", "/bus", "/flotte", "/arrets/zongo/prochains-bus"]:
+        assert anonyme.get(chemin).status_code == 200, chemin
+
+
+def test_code_jamais_stocke_en_clair():
+    texte = (Path(__file__).parent / "donnees_test.json").read_text(encoding="utf-8")
+    assert "123456" not in texte

@@ -23,10 +23,10 @@ class Bus {
   const Bus(this.id, this.immatriculation, this.ligneId);
 
   factory Bus.fromJson(Map<String, dynamic> j) => Bus(
-        j['id'] as String,
-        j['immatriculation'] as String,
-        j['ligne_id'] as String,
-      );
+    j['id'] as String,
+    j['immatriculation'] as String,
+    j['ligne_id'] as String,
+  );
 }
 
 class Ligne {
@@ -45,16 +45,15 @@ class Ligne {
   });
 
   factory Ligne.fromJson(Map<String, dynamic> j) => Ligne(
-        id: j['id'] as String,
-        numero: j['numero'].toString(),
-        nom: j['nom'] as String,
-        tarif: (j['tarif'] as num).toInt(),
-        couleur: _couleurDepuisHex(j['couleur'] as String),
-      );
+    id: j['id'] as String,
+    numero: j['numero'].toString(),
+    nom: j['nom'] as String,
+    tarif: (j['tarif'] as num).toInt(),
+    couleur: _couleurDepuisHex(j['couleur'] as String),
+  );
 
   /// « Marché Dantokpa ⇄ Carrefour Godomey » -> [départ, terminus]
-  List<String> get extremites =>
-      nom.split('⇄').map((s) => s.trim()).toList();
+  List<String> get extremites => nom.split('⇄').map((s) => s.trim()).toList();
 }
 
 Color _couleurDepuisHex(String hex) =>
@@ -63,6 +62,27 @@ Color _couleurDepuisHex(String hex) =>
 enum SensBus { aller, retour }
 
 String _nettoyerUrl(String url) => url.trim().replaceAll(RegExp(r'/+$'), '');
+
+/// Chauffeur connecté : adresse de l'API, jeton et nom.
+class Session {
+  final String api;
+  final String jeton;
+  final String nom;
+  const Session({required this.api, required this.jeton, required this.nom});
+
+  Map<String, String> get entetes => {
+    'Content-Type': 'application/json',
+    'Authorization': 'Bearer $jeton',
+  };
+}
+
+/// Revient à l'écran de connexion en fermant tous les autres écrans.
+void _seDeconnecter(BuildContext context) {
+  Navigator.of(context).pushAndRemoveUntil(
+    MaterialPageRoute(builder: (_) => const ConnexionPage()),
+    (_) => false,
+  );
+}
 
 String _heure(DateTime d) =>
     '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}:${d.second.toString().padLeft(2, '0')}';
@@ -90,24 +110,191 @@ class ChauffeurApp extends StatelessWidget {
           ),
         ),
       ),
-      home: const AccueilPage(),
+      home: const ConnexionPage(),
     );
   }
 }
 
 // ---------------------------------------------------------------------------
-// Écran 1 : choisir sa ligne et son bus
+// Écran 1 : connexion du chauffeur
+// ---------------------------------------------------------------------------
+
+class ConnexionPage extends StatefulWidget {
+  const ConnexionPage({super.key});
+
+  @override
+  State<ConnexionPage> createState() => _ConnexionPageState();
+}
+
+class _ConnexionPageState extends State<ConnexionPage> {
+  final _apiCtrl = TextEditingController(text: apiParDefaut);
+  final _identifiantCtrl = TextEditingController();
+  final _codeCtrl = TextEditingController();
+  bool _enCours = false;
+  String? _erreur;
+
+  @override
+  void dispose() {
+    _apiCtrl.dispose();
+    _identifiantCtrl.dispose();
+    _codeCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _connecter() async {
+    final api = _nettoyerUrl(_apiCtrl.text);
+    final identifiant = _identifiantCtrl.text.trim();
+    final code = _codeCtrl.text.trim();
+    if (identifiant.isEmpty || code.isEmpty) {
+      setState(() => _erreur = 'Saisis ton identifiant et ton code.');
+      return;
+    }
+    setState(() {
+      _enCours = true;
+      _erreur = null;
+    });
+    try {
+      final reponse = await http
+          .post(
+            Uri.parse('$api/chauffeurs/connexion'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({'identifiant': identifiant, 'code': code}),
+          )
+          .timeout(const Duration(seconds: 6));
+      if (!mounted) return;
+      if (reponse.statusCode == 200) {
+        final corps =
+            jsonDecode(utf8.decode(reponse.bodyBytes)) as Map<String, dynamic>;
+        final session = Session(
+          api: api,
+          jeton: corps['jeton'] as String,
+          nom: corps['nom'] as String,
+        );
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => AccueilPage(session: session)),
+        );
+        return;
+      }
+      setState(
+        () => _erreur = reponse.statusCode == 401
+            ? 'Identifiant ou code incorrect.'
+            : 'Le serveur a répondu ${reponse.statusCode}.',
+      );
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _erreur = "Impossible de joindre le serveur. Vérifie l'adresse et ta connexion.",
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _enCours = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Tokpa-Tokpa · Chauffeur'),
+        backgroundColor: theme.colorScheme.primaryContainer,
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          const SizedBox(height: 8),
+          Icon(
+            Icons.badge_outlined,
+            size: 56,
+            color: theme.colorScheme.primary,
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Connexion du chauffeur',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.titleLarge,
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            "Utilise l'identifiant et le code personnel donnés par l'exploitant.",
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 24),
+          TextField(
+            controller: _identifiantCtrl,
+            autocorrect: false,
+            textInputAction: TextInputAction.next,
+            decoration: const InputDecoration(
+              labelText: 'Identifiant',
+              border: OutlineInputBorder(),
+              prefixIcon: Icon(Icons.person_outline),
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _codeCtrl,
+            obscureText: true,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(
+              labelText: 'Code personnel',
+              border: OutlineInputBorder(),
+              prefixIcon: Icon(Icons.lock_outline),
+            ),
+            onSubmitted: (_) => _connecter(),
+          ),
+          const SizedBox(height: 12),
+          ExpansionTile(
+            tilePadding: EdgeInsets.zero,
+            title: const Text('Serveur'),
+            children: [
+              TextField(
+                controller: _apiCtrl,
+                keyboardType: TextInputType.url,
+                decoration: const InputDecoration(
+                  border: OutlineInputBorder(),
+                  isDense: true,
+                ),
+              ),
+            ],
+          ),
+          if (_erreur != null) ...[
+            const SizedBox(height: 8),
+            Text(_erreur!, style: TextStyle(color: theme.colorScheme.error)),
+          ],
+          const SizedBox(height: 24),
+          FilledButton.icon(
+            onPressed: _enCours ? null : _connecter,
+            icon: _enCours
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.login),
+            label: const Padding(
+              padding: EdgeInsets.symmetric(vertical: 14),
+              child: Text('Se connecter', style: TextStyle(fontSize: 16)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Écran 2 : choisir sa ligne et son bus
 // ---------------------------------------------------------------------------
 
 class AccueilPage extends StatefulWidget {
-  const AccueilPage({super.key});
+  final Session session;
+  const AccueilPage({super.key, required this.session});
 
   @override
   State<AccueilPage> createState() => _AccueilPageState();
 }
 
 class _AccueilPageState extends State<AccueilPage> {
-  final _apiCtrl = TextEditingController(text: apiParDefaut);
   late Future<List<Ligne>> _lignes;
   Ligne? _ligne;
   Bus? _bus;
@@ -119,15 +306,9 @@ class _AccueilPageState extends State<AccueilPage> {
     _lignes = _charger();
   }
 
-  @override
-  void dispose() {
-    _apiCtrl.dispose();
-    super.dispose();
-  }
-
   /// Charge les lignes (GET /lignes) et les bus (GET /flotte).
   Future<List<Ligne>> _charger() async {
-    final url = _nettoyerUrl(_apiCtrl.text);
+    final url = widget.session.api;
     final reponses = await Future.wait([
       http.get(Uri.parse('$url/lignes')),
       http.get(Uri.parse('$url/flotte')),
@@ -156,13 +337,12 @@ class _AccueilPageState extends State<AccueilPage> {
   }
 
   void _continuer() {
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => ServicePage(
-        api: _nettoyerUrl(_apiCtrl.text),
-        ligne: _ligne!,
-        bus: _bus!,
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) =>
+            ServicePage(session: widget.session, ligne: _ligne!, bus: _bus!),
       ),
-    ));
+    );
   }
 
   @override
@@ -176,27 +356,33 @@ class _AccueilPageState extends State<AccueilPage> {
       appBar: AppBar(
         title: const Text('Tokpa-Tokpa · Chauffeur'),
         backgroundColor: theme.colorScheme.primaryContainer,
+        actions: [
+          IconButton(
+            tooltip: 'Recharger les lignes',
+            icon: const Icon(Icons.refresh),
+            onPressed: _recharger,
+          ),
+          IconButton(
+            tooltip: 'Se déconnecter',
+            icon: const Icon(Icons.logout),
+            onPressed: () => _seDeconnecter(context),
+          ),
+        ],
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text('Serveur', style: theme.textTheme.titleSmall),
-          const SizedBox(height: 8),
-          TextField(
-            controller: _apiCtrl,
-            keyboardType: TextInputType.url,
-            decoration: InputDecoration(
-              border: const OutlineInputBorder(),
-              isDense: true,
-              suffixIcon: IconButton(
-                tooltip: 'Recharger les lignes',
-                icon: const Icon(Icons.refresh),
-                onPressed: _recharger,
+          Row(
+            children: [
+              const Icon(Icons.verified_user, color: Colors.green, size: 20),
+              const SizedBox(width: 8),
+              Text(
+                'Connecté : ${widget.session.nom}',
+                style: theme.textTheme.titleSmall,
               ),
-            ),
-            onSubmitted: (_) => _recharger(),
+            ],
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 20),
           Text('1. Choisis ta ligne', style: theme.textTheme.titleMedium),
           const SizedBox(height: 8),
           FutureBuilder<List<Ligne>>(
@@ -347,17 +533,17 @@ class _CarteLigne extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
-// Écran 2 : le service (GPS + envoi de la position)
+// Écran 3 : le service (GPS + envoi de la position)
 // ---------------------------------------------------------------------------
 
 class ServicePage extends StatefulWidget {
-  final String api;
+  final Session session;
   final Ligne ligne;
   final Bus bus;
 
   const ServicePage({
     super.key,
-    required this.api,
+    required this.session,
     required this.ligne,
     required this.bus,
   });
@@ -378,6 +564,7 @@ class _ServicePageState extends State<ServicePage> {
   double? _lng;
   double? _vitesseKmh;
   String? _erreur;
+  bool _sessionExpiree = false;
 
   @override
   void dispose() {
@@ -387,8 +574,10 @@ class _ServicePageState extends State<ServicePage> {
 
   Future<bool> _verifierGps() async {
     if (!await Geolocator.isLocationServiceEnabled()) {
-      setState(() => _erreur =
-          'Le GPS est désactivé. Active la localisation du téléphone.');
+      setState(
+        () => _erreur =
+            'Le GPS est désactivé. Active la localisation du téléphone.',
+      );
       return false;
     }
     var permission = await Geolocator.checkPermission();
@@ -396,13 +585,15 @@ class _ServicePageState extends State<ServicePage> {
       permission = await Geolocator.requestPermission();
     }
     if (permission == LocationPermission.denied) {
-      setState(() => _erreur =
-          "Permission refusée. L'appli a besoin de ta position pour fonctionner.");
+      setState(
+        () => _erreur = "Permission refusée. L'appli a besoin de ta position pour fonctionner.",
+      );
       return false;
     }
     if (permission == LocationPermission.deniedForever) {
-      setState(() => _erreur =
-          "Permission bloquée. Autorise la localisation dans les réglages de l'appli.");
+      setState(
+        () => _erreur = "Permission bloquée. Autorise la localisation dans les réglages de l'appli.",
+      );
       return false;
     }
     return true;
@@ -435,8 +626,8 @@ class _ServicePageState extends State<ServicePage> {
 
       final reponse = await http
           .post(
-            Uri.parse('${widget.api}/bus/${widget.bus.id}/position'),
-            headers: {'Content-Type': 'application/json'},
+            Uri.parse('${widget.session.api}/bus/${widget.bus.id}/position'),
+            headers: widget.session.entetes,
             body: jsonEncode({
               'lat': p.latitude,
               'lng': p.longitude,
@@ -456,19 +647,33 @@ class _ServicePageState extends State<ServicePage> {
           _vitesseKmh = vitesse == null ? null : vitesse * 3.6;
           _erreur = null;
         });
+      } else if (reponse.statusCode == 401) {
+        // Jeton refusé (par exemple après un redémarrage de l'API).
+        _timer?.cancel();
+        setState(() {
+          _enService = false;
+          _sessionExpiree = true;
+          _erreur =
+              'Ta session a expiré. Reconnecte-toi pour reprendre le service.';
+        });
       } else {
-        setState(() => _erreur =
-            'Le serveur a refusé la position (code ${reponse.statusCode}).');
+        setState(
+          () => _erreur =
+              'Le serveur a refusé la position (code ${reponse.statusCode}).',
+        );
       }
     } on TimeoutException {
       if (mounted) {
-        setState(() => _erreur =
-            'Délai dépassé : signal GPS faible ou réseau lent. Nouvel essai en cours…');
+        setState(
+          () => _erreur = 'Délai dépassé : signal GPS faible ou réseau lent. Nouvel essai en cours…',
+        );
       }
     } catch (_) {
       if (mounted) {
-        setState(() => _erreur =
-            "Envoi impossible. Vérifie ta connexion et l'adresse du serveur.");
+        setState(
+          () => _erreur =
+              "Envoi impossible. Vérifie ta connexion et l'adresse du serveur.",
+        );
       }
     } finally {
       _envoiEnCours = false;
@@ -535,8 +740,9 @@ class _ServicePageState extends State<ServicePage> {
             height: 76,
             child: FilledButton.icon(
               style: FilledButton.styleFrom(
-                backgroundColor:
-                    _enService ? Colors.red.shade700 : Colors.green.shade700,
+                backgroundColor: _enService
+                    ? Colors.red.shade700
+                    : Colors.green.shade700,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(18),
                 ),
@@ -548,8 +754,10 @@ class _ServicePageState extends State<ServicePage> {
               ),
               label: Text(
                 _enService ? 'ARRÊTER LE SERVICE' : 'DÉMARRER LE SERVICE',
-                style:
-                    const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
           ),
@@ -573,19 +781,23 @@ class _ServicePageState extends State<ServicePage> {
                     ],
                   ),
                   const Divider(height: 24),
-                  _Ligne('Dernier envoi',
-                      _dernierEnvoi == null ? '—' : _heure(_dernierEnvoi!)),
+                  _Ligne(
+                    'Dernier envoi',
+                    _dernierEnvoi == null ? '—' : _heure(_dernierEnvoi!),
+                  ),
                   _Ligne('Positions envoyées', '$_envois'),
                   _Ligne(
-                      'Vitesse',
-                      _vitesseKmh == null
-                          ? '—'
-                          : '${_vitesseKmh!.toStringAsFixed(0)} km/h'),
+                    'Vitesse',
+                    _vitesseKmh == null
+                        ? '—'
+                        : '${_vitesseKmh!.toStringAsFixed(0)} km/h',
+                  ),
                   _Ligne(
-                      'Position',
-                      _lat == null
-                          ? '—'
-                          : '${_lat!.toStringAsFixed(5)}, ${_lng!.toStringAsFixed(5)}'),
+                    'Position',
+                    _lat == null
+                        ? '—'
+                        : '${_lat!.toStringAsFixed(5)}, ${_lng!.toStringAsFixed(5)}',
+                  ),
                 ],
               ),
             ),
@@ -600,19 +812,30 @@ class _ServicePageState extends State<ServicePage> {
               ),
               child: Row(
                 children: [
-                  Icon(Icons.warning_amber_rounded,
-                      color: theme.colorScheme.onErrorContainer),
+                  Icon(
+                    Icons.warning_amber_rounded,
+                    color: theme.colorScheme.onErrorContainer,
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       _erreur!,
-                      style:
-                          TextStyle(color: theme.colorScheme.onErrorContainer),
+                      style: TextStyle(
+                        color: theme.colorScheme.onErrorContainer,
+                      ),
                     ),
                   ),
                 ],
               ),
             ),
+            if (_sessionExpiree) ...[
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                onPressed: () => _seDeconnecter(context),
+                icon: const Icon(Icons.login),
+                label: const Text('Se reconnecter'),
+              ),
+            ],
           ],
         ],
       ),

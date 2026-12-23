@@ -13,6 +13,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from . import schemas
+from .chauffeurs import Chauffeurs
 from .geo import VITESSE_MARCHE, Circuit, Point, Sens, distance, duree_trajet
 
 FICHIER_DONNEES = Path(__file__).parent / "data" / "donnees.json"
@@ -42,6 +43,7 @@ class Reseau:
         self.arrets: dict[str, dict] = {a["id"]: a for a in donnees["arrets"]}
         self.lignes: dict[str, dict] = {l["id"]: l for l in donnees["lignes"]}
         self.bus: dict[str, dict] = {b["id"]: b for b in donnees["bus"]}
+        self.chauffeurs = Chauffeurs(donnees.get("chauffeurs", []))
         positions = {a["id"]: (a["lat"], a["lng"]) for a in donnees["arrets"]}
         self.circuits = {l["id"]: Circuit(l["arret_ids"], positions) for l in donnees["lignes"]}
         self._etats: dict[str, _EtatBus] = {}

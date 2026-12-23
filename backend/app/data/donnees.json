@@ -91,5 +91,13 @@
     { "id": "bus10", "ligne_id": "l6", "immatriculation": "FG 7070 RB" },
     { "id": "bus11", "ligne_id": "l7", "immatriculation": "GH 5050 RB" },
     { "id": "bus12", "ligne_id": "l3", "immatriculation": "CD 1111 RB" }
+  ],
+  "chauffeurs": [
+    {"identifiant": "chauffeur1", "nom": "Chauffeur 1", "sel": "07cebd826a9a9db654cf59831b6b2e70", "empreinte": "e22b2c9aa08752f757f5d95ded120b13053b8939948824a275024d8e155e382d"},
+    {"identifiant": "chauffeur2", "nom": "Chauffeur 2", "sel": "e35c4c418ab1e6e824b794a5040dce99", "empreinte": "6d2ecd74d165e454df78ff8ccc799b8ebaad4d47b1caa294cfa1b005db8a80c7"},
+    {"identifiant": "chauffeur3", "nom": "Chauffeur 3", "sel": "2d3daa6a4e6250b501a066816c3fcb9e", "empreinte": "33ddc5a7723a15da237d824aba5333c7bfb48fbe0ab34cb53ba99fcaad9ab1b7"},
+    {"identifiant": "chauffeur4", "nom": "Chauffeur 4", "sel": "e3fa317daeb294d1b51b60c52de8df32", "empreinte": "25e02636f230e8a228f3323b633b47516874deb08bac2d80eb8fd06243d1e562"},
+    {"identifiant": "chauffeur5", "nom": "Chauffeur 5", "sel": "b69aef3d3b70ee88e04130c9461f3d95", "empreinte": "df17abfab612127d6a30d7a73683203e1f4479e25f325c25d26436089c213dcc"},
+    {"identifiant": "chauffeur6", "nom": "Chauffeur 6", "sel": "da181ddd51c3d30a25fbd9953087aadf", "empreinte": "ad65f77c2b0022c6a156e6bb89c4a6bac48d99458172e6f05de46654c05b4507"}
   ]
 }
