@@ -13,7 +13,19 @@
     { "id": "cadjehoun", "nom": "Cadjèhoun", "lat": 6.3570, "lng": 2.3870 },
     { "id": "fidjrosse", "nom": "Fidjrossè", "lat": 6.3610, "lng": 2.3550 },
     { "id": "ancien_pont", "nom": "Ancien Pont", "lat": 6.3630, "lng": 2.4400 },
-    { "id": "akpakpa", "nom": "Akpakpa PK3", "lat": 6.3660, "lng": 2.4600 }
+    { "id": "akpakpa", "nom": "Akpakpa PK3", "lat": 6.3660, "lng": 2.4600 },
+    { "id": "gbegamey", "nom": "Gbégamey", "lat": 6.3705, "lng": 2.4020 },
+    { "id": "stade_amitie", "nom": "Stade de l'Amitié", "lat": 6.3870, "lng": 2.3830 },
+    { "id": "uac", "nom": "Université d'Abomey-Calavi", "lat": 6.4155, "lng": 2.3410 },
+    { "id": "calavi_kpota", "nom": "Calavi Kpota", "lat": 6.4480, "lng": 2.3560 },
+    { "id": "ganhi", "nom": "Ganhi", "lat": 6.3580, "lng": 2.4300 },
+    { "id": "haie_vive", "nom": "Haie Vive", "lat": 6.3580, "lng": 2.3950 },
+    { "id": "fidjrosse_plage", "nom": "Fidjrossè Plage", "lat": 6.3530, "lng": 2.3450 },
+    { "id": "sainte_cecile", "nom": "Sainte-Cécile", "lat": 6.3700, "lng": 2.4700 },
+    { "id": "pk10", "nom": "Carrefour PK10", "lat": 6.3830, "lng": 2.5000 },
+    { "id": "houeyiho", "nom": "Houéyiho", "lat": 6.3760, "lng": 2.3880 },
+    { "id": "menontin", "nom": "Ménontin", "lat": 6.3950, "lng": 2.3950 },
+    { "id": "cocotomey", "nom": "Cocotomey", "lat": 6.4120, "lng": 2.3200 }
   ],
   "lignes": [
     {
@@ -36,6 +48,34 @@
       "couleur": "#8E24AA",
       "tarif": 200,
       "arret_ids": ["dantokpa", "ancien_pont", "akpakpa"]
+    },
+    {
+      "id": "l4",
+      "numero": "4",
+      "couleur": "#FB8C00",
+      "tarif": 350,
+      "arret_ids": ["zongo", "gbegamey", "stade_amitie", "godomey", "uac", "calavi_kpota"]
+    },
+    {
+      "id": "l5",
+      "numero": "5",
+      "couleur": "#43A047",
+      "tarif": 300,
+      "arret_ids": ["dantokpa", "ancien_pont", "akpakpa", "sainte_cecile", "pk10"]
+    },
+    {
+      "id": "l6",
+      "numero": "6",
+      "couleur": "#00897B",
+      "tarif": 250,
+      "arret_ids": ["ganhi", "jonquet", "haie_vive", "cadjehoun", "fidjrosse", "fidjrosse_plage"]
+    },
+    {
+      "id": "l7",
+      "numero": "7",
+      "couleur": "#6D4C41",
+      "tarif": 200,
+      "arret_ids": ["sainte_rita", "houeyiho", "menontin", "godomey", "cocotomey"]
     }
   ],
   "bus": [
@@ -43,6 +83,13 @@
     { "id": "bus2", "ligne_id": "l1", "immatriculation": "AB 5678 RB" },
     { "id": "bus3", "ligne_id": "l2", "immatriculation": "BC 2468 RB" },
     { "id": "bus4", "ligne_id": "l2", "immatriculation": "BC 1357 RB" },
-    { "id": "bus5", "ligne_id": "l3", "immatriculation": "CD 9876 RB" }
+    { "id": "bus5", "ligne_id": "l3", "immatriculation": "CD 9876 RB" },
+    { "id": "bus6", "ligne_id": "l4", "immatriculation": "DE 3141 RB" },
+    { "id": "bus7", "ligne_id": "l4", "immatriculation": "DE 2718 RB" },
+    { "id": "bus8", "ligne_id": "l5", "immatriculation": "EF 1618 RB" },
+    { "id": "bus9", "ligne_id": "l6", "immatriculation": "FG 4242 RB" },
+    { "id": "bus10", "ligne_id": "l6", "immatriculation": "FG 7070 RB" },
+    { "id": "bus11", "ligne_id": "l7", "immatriculation": "GH 5050 RB" },
+    { "id": "bus12", "ligne_id": "l3", "immatriculation": "CD 1111 RB" }
   ]
 }
