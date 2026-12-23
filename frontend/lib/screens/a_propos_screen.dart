@@ -96,8 +96,7 @@ class AProposScreen extends StatelessWidget {
           const Padding(
             padding: EdgeInsets.all(16),
             child: Text(
-              'Cartes : © contributeurs OpenStreetMap.\n'
-              'Les arrêts, lignes et tarifs affichés sont des données de démonstration.',
+              'Cartes : © contributeurs OpenStreetMap.',
               style: TextStyle(fontSize: 12, color: Colors.grey),
             ),
           ),

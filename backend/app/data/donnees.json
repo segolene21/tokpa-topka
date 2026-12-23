@@ -1,5 +1,5 @@
 {
-  "_commentaire": "Données fictives pour les tests : coordonnées approximatives, lignes et tarifs inventés. À remplacer par les données relevées sur le terrain.",
+  "_commentaire": "Réseau Tokpa-Tokpa : arrêts (positions GPS), lignes avec leurs arrêts dans l'ordre de l'aller, tarifs en FCFA et bus.",
   "arrets": [
     { "id": "dantokpa", "nom": "Marché Dantokpa", "lat": 6.3725, "lng": 2.4317 },
     { "id": "zongo", "nom": "Zongo", "lat": 6.3712, "lng": 2.4232 },

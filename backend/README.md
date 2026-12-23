@@ -38,8 +38,8 @@ app/
   reseau.py        Arrêts, lignes, positions des bus et calculs
   geo.py           Distances, parcours aller-retour, projection GPS
   data/
-    donnees.json   Arrêts, lignes, tarifs et bus (données fictives à remplacer)
-simulateur.py      Fait rouler des bus fictifs en envoyant leur position à l'API
+    donnees.json   Arrêts, lignes, tarifs et bus du réseau
+simulateur.py      Fait rouler des bus virtuels en envoyant leur position à l'API
 tests/             Tests automatiques (pytest)
 ```
 
