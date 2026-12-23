@@ -68,6 +68,32 @@
 </ul>
 <p>Pour connaître la position des bus, nous n'avons pas besoin de boîtiers GPS coûteux : le chauffeur utilise une seconde application sur son téléphone, qui envoie la position du bus toutes les deux secondes.</p>
 
+<h3>Un outil qui s'adapte à l'existant</h3>
+<p>Tokpa-Tokpa ne cherche pas à remplacer ni à réorganiser le transport en bus à Cotonou. L'application vient se poser sur le système tel qu'il fonctionne aujourd'hui, sans rien lui demander de changer :</p>
+<ul>
+  <li><b>Le réseau ne change pas.</b> Les lignes, les arrêts et les tarifs sont ceux qui existent déjà. L'application les décrit, elle ne les modifie pas.</li>
+  <li><b>Le paiement ne change pas.</b> Le voyageur paie son trajet comme avant. L'application ne fait qu'afficher le prix.</li>
+  <li><b>Aucun équipement à installer.</b> Il n'y a ni boîtier GPS dans les bus, ni écran ou borne aux arrêts. Le seul outil nécessaire est le téléphone du chauffeur, qu'il a déjà.</li>
+  <li><b>Le travail du chauffeur ne change pas.</b> Avant de partir, il choisit sa ligne, son bus et son sens, puis appuie sur un bouton. Ensuite, il conduit comme d'habitude : la position est envoyée toute seule.</li>
+</ul>
+
+<div class="bloc">
+<h3>Aucune inscription pour le voyageur</h3>
+<p>Le voyageur ouvre l'application et l'utilise tout de suite : pas de compte à créer, pas de connexion, pas de mot de passe, pas de numéro de téléphone ni d'adresse e-mail à donner.</p>
+<ul>
+  <li>Sa position sert uniquement à trouver l'arrêt le plus proche et à calculer son trajet. Elle n'est pas enregistrée.</li>
+  <li>Ses arrêts favoris restent sur son téléphone, et nulle part ailleurs.</li>
+</ul>
+</div>
+
+<h3>Pourquoi ces choix</h3>
+<p>Nous avons construit le projet autour d'une idée simple : un outil n'est utile que s'il est réellement adopté, par les voyageurs comme par les chauffeurs.</p>
+<ul>
+  <li><b>Pour les voyageurs</b>, chaque étape en plus (inscription, mot de passe, validation par SMS) fait perdre des utilisateurs. Celui qui attend son bus veut une réponse immédiate : « dans combien de temps passe-t-il ? ». Ne demander aucune donnée personnelle rend aussi l'application plus facile à accepter.</li>
+  <li><b>Pour les chauffeurs et les exploitants</b>, un projet qui obligerait à changer les lignes, les horaires, le mode de paiement ou à équiper les bus serait coûteux, long à mettre en place et risquerait d'être refusé. En s'appuyant sur ce qui existe déjà, Tokpa-Tokpa peut être utilisé dès maintenant, sans investissement.</li>
+  <li><b>Pour faire évoluer le réseau</b>, toutes les informations (arrêts, lignes, tarifs, bus) sont regroupées dans un seul fichier. Si une ligne change ou qu'un arrêt est ajouté, il suffit de mettre ce fichier à jour : l'application suit le terrain, et non l'inverse.</li>
+</ul>
+
 <h3>Ce que contient le projet</h3>
 <table>
   <tr><th style="width:30%">Partie</th><th>Rôle</th><th style="width:22%">Technologie</th></tr>
@@ -226,7 +252,7 @@ flutter run -d chrome</pre>
 <h2 style="margin-top:24pt">5. Limites et suites possibles</h2>
 <ul>
   <li><b>Mise en ligne :</b> héberger l'API sur un serveur et publier l'application, pour qu'elle soit utilisable hors de nos ordinateurs.</li>
-  <li><b>Sécurité :</b> aujourd'hui, n'importe qui peut envoyer la position d'un bus. Il faudra une connexion des chauffeurs.</li>
+  <li><b>Sécurité :</b> aujourd'hui, n'importe qui peut envoyer la position d'un bus. Il faudra une connexion pour les chauffeurs uniquement : les voyageurs, eux, n'auront jamais à se connecter.</li>
   <li><b>Historique :</b> les positions sont gardées en mémoire et perdues au redémarrage de l'API ; une base de données permettrait des statistiques (retards, fréquentation).</li>
   <li><b>Correspondances :</b> la recherche de trajet ne propose que des lignes directes ; elle pourrait proposer des trajets avec un changement de bus.</li>
 </ul>
