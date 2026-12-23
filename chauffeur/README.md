@@ -2,7 +2,7 @@
 
 Application Flutter utilisée par le chauffeur d'un bus. Elle envoie la position GPS du bus à l'API toutes les 2 secondes. L'appli client affiche alors le bus en direct sur la carte et calcule le temps d'attente aux arrêts.
 
-Elle a le même style que l'appli client : logo, icône, couleurs (vert Tokpa-Tokpa, bandeau bleu nuit à la connexion) et pastilles de ligne.
+Elle a le même style que l'appli client : logo, icône, couleurs (vert Tokpa-Tokpa) et pastilles de ligne.
 
 ## Fonctionnement
 

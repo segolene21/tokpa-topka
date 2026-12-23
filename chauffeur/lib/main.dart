@@ -7,10 +7,8 @@ import 'package:material_ui/material_ui.dart';
 
 void main() => runApp(const ChauffeurApp());
 
-// Couleurs de Tokpa-Tokpa, les mêmes que dans l'appli client.
+// Vert de Tokpa-Tokpa, le même que dans l'appli client.
 const Color vertTokpa = Color(0xFF00843D);
-const Color bleuNuit = Color(0xFF0E2243);
-const Color vertLogo = Color(0xFF1FD8A0);
 
 // Adresse de l'API. Sur un vrai téléphone, remplace par l'IP de ton PC
 // (ex. http://192.168.1.20:8000). Tu peux aussi la changer dans l'appli.
@@ -245,41 +243,10 @@ class _ConnexionPageState extends State<ConnexionPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
+      appBar: AppBar(title: const _TitreTokpa()),
       body: ListView(
-        padding: EdgeInsets.zero,
-        children: [
-          // Bandeau aux couleurs du logo, comme l'ouverture de l'appli client.
-          Container(
-            color: bleuNuit,
-            padding: EdgeInsets.fromLTRB(
-              24,
-              MediaQuery.paddingOf(context).top + 40,
-              24,
-              32,
-            ),
-            child: Column(
-              children: [
-                Image.asset('assets/bus.png', width: 180),
-                const SizedBox(height: 20),
-                const Text(
-                  'Tokpa-Tokpa',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 32,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                const Text(
-                  'Espace chauffeur',
-                  style: TextStyle(color: vertLogo, fontSize: 16),
-                ),
-              ],
-            ),
-          ),
-          Padding(padding: const EdgeInsets.all(16), child: _formulaire(theme)),
-        ],
+        padding: const EdgeInsets.all(16),
+        children: [_formulaire(theme)],
       ),
     );
   }
