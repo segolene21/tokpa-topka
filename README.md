@@ -4,22 +4,48 @@
 
 # Tokpa-Tokpa
 
-Application mobile pour les usagers des bus Tokpa-Tokpa.
+Applications mobiles pour les bus Tokpa-Tokpa de Cotonou : une appli pour les
+**clients**, qui voient les bus en temps réel, et une appli pour les **chauffeurs**,
+qui envoient la position de leur bus.
 
-## Fonctionnalités 
+📄 **Rapport du projet** (contexte, fonctionnement de l'API, équipe) : [docs/rapport.pdf](docs/rapport.pdf)
 
-1. **Carte** : ma position, les arrêts proches et les bus en service en temps réel
-2. **Détail d'un arrêt** : lignes desservies et temps d'arrivée du prochain bus
-3. **Lignes et tarifs** : liste des lignes, itinéraire et prix en FCFA
-4. **Où aller ?** : arrêt le plus proche, ligne à prendre, prix et temps d'attente
+<p align="center">
+  <img src="docs/captures/1-carte.png" alt="Carte" width="200">
+  <img src="docs/captures/2-arret.png" alt="Arrêt" width="200">
+  <img src="docs/captures/3-lignes-et-tarifs.png" alt="Lignes et tarifs" width="200">
+  <img src="docs/captures/4-ou-aller.png" alt="Où aller ?" width="200">
+</p>
+
+## Fonctionnalités
+
+### Application client
+
+1. **Écran d'ouverture** animé avec le bus du logo
+2. **Carte** : ma position, les arrêts et les bus en service en temps réel, avec un
+   **filtre par ligne** et l'**arrêt le plus proche** avec son prochain bus
+3. **Détail d'un arrêt** : lignes desservies et temps d'arrivée des prochains bus
+4. **Lignes et tarifs** : liste des lignes, itinéraire et prix en FCFA
+5. **Où aller ?** : arrêt où monter, ligne à prendre, prix, temps de marche et d'attente
+6. **Arrêts favoris** : enregistrés sur le téléphone, affichés en haut de « Où aller ? »
+7. **À propos** : présentation du projet et de l'équipe
+
+### Application chauffeur
+
+1. Le chauffeur choisit sa **ligne**, son **bus** et son **sens** (aller ou retour) ;
+   la liste des bus vient de l'API (`GET /flotte`)
+2. Il appuie sur **Démarrer le service** : le téléphone envoie sa position GPS à l'API
+   toutes les 2 secondes, et le bus apparaît sur la carte des clients
+3. L'écran indique si l'envoi fonctionne, l'heure du dernier envoi et la vitesse
 
 ## Organisation du dépôt
 
 ```
 tokpa-topka/
 ├── backend/     API REST (Python, FastAPI) et simulateur de bus
-├── frontend/    Application mobile (Flutter)
-└── docs/        Rapport PDF
+├── frontend/    Application client (Flutter)
+├── chauffeur/   Application chauffeur (Flutter)
+└── docs/        Rapport PDF et captures d'écran
 ```
 
 ```
@@ -33,7 +59,8 @@ Application chauffeur ──POST position──▶            ◀──GET arrê
 ## Technologies
 
 - **Back** : [FastAPI](https://fastapi.tiangolo.com) (Python)
-- **Front** : [Flutter](https://flutter.dev) (Android et iOS), `flutter_map` + OpenStreetMap pour la carte
+- **Front** : [Flutter](https://flutter.dev) (Android, iOS et web) pour les deux applications,
+  `flutter_map` + OpenStreetMap pour la carte
 
 ## Lancer le projet
 
@@ -49,7 +76,10 @@ uvicorn app.main:app --reload
 
 Documentation interactive de l'API : http://127.0.0.1:8000/docs
 
-### 2. Le simulateur de bus (dans un deuxième terminal)
+### 2. Des bus qui roulent : le simulateur **ou** l'appli chauffeur
+
+**Option A : le simulateur** (dans un deuxième terminal). Il fait rouler tous
+les bus du réseau en envoyant de fausses positions GPS à l'API.
 
 ```bash
 cd backend
@@ -57,7 +87,27 @@ cd backend
 python simulateur.py
 ```
 
-### 3. Le front (application)
+**Option B : l'appli chauffeur** (dans un deuxième terminal), pour piloter un bus
+soi-même.
+
+```bash
+cd chauffeur
+flutter pub get
+flutter run -d chrome
+```
+
+Dans l'appli, choisir une ligne, un bus et un sens, puis **Démarrer le service**.
+L'adresse de l'API se règle dans le champ « Serveur » (par défaut `http://127.0.0.1:8000`).
+
+> Ne pas utiliser le simulateur et l'appli chauffeur en même temps pour **le même
+> bus** : les deux enverraient des positions différentes et le bus sauterait d'un
+> endroit à l'autre.
+
+> Sur un PC, la position GPS n'est pas à Cotonou. Pour simuler une position dans
+> Chrome : F12 → **⋮** → **More tools** → **Sensors** → **Location**, puis entrer
+> par exemple `6.3712` / `2.4232` (Zongo).
+
+### 3. L'application client
 
 ```bash
 cd frontend
@@ -73,7 +123,8 @@ téléphone (connecté au même Wi-Fi que le PC), il faut lancer l'API avec
 flutter run --dart-define=API_URL=http://192.168.1.20:8000
 ```
 
-Détails : [backend/README.md](backend/README.md) et [frontend/README.md](frontend/README.md).
+Détails : [backend/README.md](backend/README.md), [frontend/README.md](frontend/README.md)
+et [chauffeur/README.md](chauffeur/README.md).
 
 ## Comment est calculé le temps d'arrivée ?
 
@@ -84,11 +135,23 @@ divisée par la vitesse du bus (20 km/h par défaut si le bus est arrêté).
 
 ## État du projet
 
-- Les arrêts, lignes et tarifs de `backend/app/data/donnees.json` sont **fictifs** :
+- Le réseau de démonstration compte 25 arrêts, 7 lignes et 12 bus. Les lieux existent,
+  mais les positions, tracés et tarifs de `backend/app/data/donnees.json` sont **fictifs** :
   à remplacer par les données relevées sur le terrain.
-- Les bus sont simulés par `backend/simulateur.py` en attendant l'application chauffeur.
-- L'application Flutter récupère toutes ses données auprès de l'API.
-- Captures d'écran de l'application : [docs/captures](docs/captures).
+- Les bus roulent grâce au simulateur (`backend/simulateur.py`) ou à l'application chauffeur.
+- Les deux applications récupèrent toutes leurs données auprès de l'API.
+- Tests : `pytest` dans `backend/` (28 tests), `flutter test` dans `frontend/` (12 tests).
+
+## Équipe
+
+| Membre | Contribution |
+|---|---|
+| Ségolène DEGUI | Coordination, API, application client, écran d'ouverture |
+| Hans TALABI | API : route `/flotte` et données de test |
+| Eloïne ADJE | Application chauffeur |
+| Dulcina DAVID | Arrêts favoris |
+| Eriel ATTINKANME | Logo et icône de l'application |
+| Parmenas ASSOSSOU | Données réelles : arrêts, lignes et tarifs |
 
 ## Contribuer
 
