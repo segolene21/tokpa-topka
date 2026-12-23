@@ -16,7 +16,7 @@ const List<Membre> equipe = [
   Membre('Eloïne ADJE', 'Application chauffeur'),
   Membre('Dulcina DAVID', 'Arrêts favoris'),
   Membre('Eriel ATTINKANME', 'Logo et icône de l\'application'),
-  Membre('Parmenas ASSOSSOU', 'Membre de l\'équipe'),
+  Membre('Parmenas ASSOSSOU', 'Données réelles : arrêts, lignes et tarifs'),
 ];
 
 /// Présentation du projet et de l'équipe.
