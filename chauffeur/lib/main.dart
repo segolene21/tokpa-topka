@@ -1,11 +1,16 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
+import 'package:material_ui/material_ui.dart';
 
 void main() => runApp(const ChauffeurApp());
+
+// Couleurs de Tokpa-Tokpa, les mêmes que dans l'appli client.
+const Color vertTokpa = Color(0xFF00843D);
+const Color bleuNuit = Color(0xFF0E2243);
+const Color vertLogo = Color(0xFF1FD8A0);
 
 // Adresse de l'API. Sur un vrai téléphone, remplace par l'IP de ton PC
 // (ex. http://192.168.1.20:8000). Tu peux aussi la changer dans l'appli.
@@ -84,6 +89,61 @@ void _seDeconnecter(BuildContext context) {
   );
 }
 
+/// « 300 FCFA » ou « 1 500 FCFA », comme dans l'appli client.
+String _prix(int fcfa) {
+  final chiffres = fcfa.toString();
+  final buffer = StringBuffer();
+  for (var i = 0; i < chiffres.length; i++) {
+    if (i > 0 && (chiffres.length - i) % 3 == 0) buffer.write(' ');
+    buffer.write(chiffres[i]);
+  }
+  return '$buffer FCFA';
+}
+
+/// Titre des barres du haut : le bus du logo et le nom de l'appli.
+class _TitreTokpa extends StatelessWidget {
+  const _TitreTokpa();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Image.asset('assets/bus.png', height: 26),
+        const SizedBox(width: 10),
+        const Text('Tokpa-Tokpa Chauffeur'),
+      ],
+    );
+  }
+}
+
+/// Pastille carrée avec le numéro de la ligne, comme dans l'appli client.
+class _BadgeLigne extends StatelessWidget {
+  final Ligne ligne;
+  final double taille;
+  const _BadgeLigne(this.ligne, {this.taille = 32});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: taille,
+      height: taille,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: ligne.couleur,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        ligne.numero,
+        style: TextStyle(
+          color: Colors.white,
+          fontWeight: FontWeight.bold,
+          fontSize: taille * 0.5,
+        ),
+      ),
+    );
+  }
+}
+
 String _heure(DateTime d) =>
     '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}:${d.second.toString().padLeft(2, '0')}';
 
@@ -99,17 +159,7 @@ class ChauffeurApp extends StatelessWidget {
     return MaterialApp(
       title: 'Tokpa-Tokpa Chauffeur',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF1E88E5)),
-        cardTheme: CardThemeData(
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: BorderSide(color: Colors.grey.shade300),
-          ),
-        ),
-      ),
+      theme: ThemeData(colorSchemeSeed: vertTokpa),
       home: const ConnexionPage(),
     );
   }
@@ -195,89 +245,118 @@ class _ConnexionPageState extends State<ConnexionPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Tokpa-Tokpa · Chauffeur'),
-        backgroundColor: theme.colorScheme.primaryContainer,
-      ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.zero,
         children: [
-          const SizedBox(height: 8),
-          Icon(
-            Icons.badge_outlined,
-            size: 56,
-            color: theme.colorScheme.primary,
-          ),
-          const SizedBox(height: 12),
-          Text(
-            'Connexion du chauffeur',
-            textAlign: TextAlign.center,
-            style: theme.textTheme.titleLarge,
-          ),
-          const SizedBox(height: 4),
-          const Text(
-            "Utilise l'identifiant et le code personnel donnés par l'exploitant.",
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 24),
-          TextField(
-            controller: _identifiantCtrl,
-            autocorrect: false,
-            textInputAction: TextInputAction.next,
-            decoration: const InputDecoration(
-              labelText: 'Identifiant',
-              border: OutlineInputBorder(),
-              prefixIcon: Icon(Icons.person_outline),
+          // Bandeau aux couleurs du logo, comme l'ouverture de l'appli client.
+          Container(
+            color: bleuNuit,
+            padding: EdgeInsets.fromLTRB(
+              24,
+              MediaQuery.paddingOf(context).top + 40,
+              24,
+              32,
             ),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _codeCtrl,
-            obscureText: true,
-            keyboardType: TextInputType.number,
-            decoration: const InputDecoration(
-              labelText: 'Code personnel',
-              border: OutlineInputBorder(),
-              prefixIcon: Icon(Icons.lock_outline),
-            ),
-            onSubmitted: (_) => _connecter(),
-          ),
-          const SizedBox(height: 12),
-          ExpansionTile(
-            tilePadding: EdgeInsets.zero,
-            title: const Text('Serveur'),
-            children: [
-              TextField(
-                controller: _apiCtrl,
-                keyboardType: TextInputType.url,
-                decoration: const InputDecoration(
-                  border: OutlineInputBorder(),
-                  isDense: true,
+            child: Column(
+              children: [
+                Image.asset('assets/bus.png', width: 180),
+                const SizedBox(height: 20),
+                const Text(
+                  'Tokpa-Tokpa',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 32,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1,
+                  ),
                 ),
-              ),
-            ],
-          ),
-          if (_erreur != null) ...[
-            const SizedBox(height: 8),
-            Text(_erreur!, style: TextStyle(color: theme.colorScheme.error)),
-          ],
-          const SizedBox(height: 24),
-          FilledButton.icon(
-            onPressed: _enCours ? null : _connecter,
-            icon: _enCours
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.login),
-            label: const Padding(
-              padding: EdgeInsets.symmetric(vertical: 14),
-              child: Text('Se connecter', style: TextStyle(fontSize: 16)),
+                const SizedBox(height: 6),
+                const Text(
+                  'Espace chauffeur',
+                  style: TextStyle(color: vertLogo, fontSize: 16),
+                ),
+              ],
             ),
           ),
+          Padding(padding: const EdgeInsets.all(16), child: _formulaire(theme)),
         ],
       ),
+    );
+  }
+
+  Widget _formulaire(ThemeData theme) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 8),
+        Text(
+          'Connexion du chauffeur',
+          textAlign: TextAlign.center,
+          style: theme.textTheme.titleLarge,
+        ),
+        const SizedBox(height: 4),
+        const Text(
+          "Utilise l'identifiant et le code personnel donnés par l'exploitant.",
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 24),
+        TextField(
+          controller: _identifiantCtrl,
+          autocorrect: false,
+          textInputAction: TextInputAction.next,
+          decoration: const InputDecoration(
+            labelText: 'Identifiant',
+            border: OutlineInputBorder(),
+            prefixIcon: Icon(Icons.person_outline),
+          ),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _codeCtrl,
+          obscureText: true,
+          keyboardType: TextInputType.number,
+          decoration: const InputDecoration(
+            labelText: 'Code personnel',
+            border: OutlineInputBorder(),
+            prefixIcon: Icon(Icons.lock_outline),
+          ),
+          onSubmitted: (_) => _connecter(),
+        ),
+        const SizedBox(height: 12),
+        ExpansionTile(
+          tilePadding: EdgeInsets.zero,
+          title: const Text('Serveur'),
+          children: [
+            TextField(
+              controller: _apiCtrl,
+              keyboardType: TextInputType.url,
+              decoration: const InputDecoration(
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
+            ),
+          ],
+        ),
+        if (_erreur != null) ...[
+          const SizedBox(height: 8),
+          Text(_erreur!, style: TextStyle(color: theme.colorScheme.error)),
+        ],
+        const SizedBox(height: 24),
+        FilledButton.icon(
+          onPressed: _enCours ? null : _connecter,
+          icon: _enCours
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.login),
+          label: const Padding(
+            padding: EdgeInsets.symmetric(vertical: 14),
+            child: Text('Se connecter', style: TextStyle(fontSize: 16)),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -354,8 +433,7 @@ class _AccueilPageState extends State<AccueilPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Tokpa-Tokpa · Chauffeur'),
-        backgroundColor: theme.colorScheme.primaryContainer,
+        title: const _TitreTokpa(),
         actions: [
           IconButton(
             tooltip: 'Recharger les lignes',
@@ -374,7 +452,7 @@ class _AccueilPageState extends State<AccueilPage> {
         children: [
           Row(
             children: [
-              const Icon(Icons.verified_user, color: Colors.green, size: 20),
+              const Icon(Icons.verified_user, color: vertTokpa, size: 20),
               const SizedBox(width: 8),
               Text(
                 'Connecté : ${widget.session.nom}',
@@ -481,52 +559,23 @@ class _CarteLigne extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Même carte que la liste « Lignes et tarifs » de l'appli client ;
+    // la ligne choisie est entourée de sa couleur.
     return Card(
-      margin: const EdgeInsets.only(bottom: 10),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: choisie ? ligne.couleur : Colors.grey.shade300,
-          width: choisie ? 2.5 : 1,
-        ),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+      shape: choisie
+          ? RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: BorderSide(color: ligne.couleur, width: 2.5),
+            )
+          : null,
+      child: ListTile(
+        leading: _BadgeLigne(ligne, taille: 40),
+        title: Text(ligne.nom),
+        subtitle: Text(_prix(ligne.tarif)),
+        trailing: choisie
+            ? Icon(Icons.check_circle, color: ligne.couleur)
+            : null,
         onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Row(
-            children: [
-              CircleAvatar(
-                backgroundColor: ligne.couleur,
-                radius: 22,
-                child: Text(
-                  ligne.numero,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 18,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      ligne.nom,
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    const SizedBox(height: 2),
-                    Text('${ligne.tarif} FCFA'),
-                  ],
-                ),
-              ),
-              if (choisie) Icon(Icons.check_circle, color: ligne.couleur),
-            ],
-          ),
-        ),
       ),
     );
   }
@@ -700,15 +749,25 @@ class _ServicePageState extends State<ServicePage> {
       couleurStatut = Colors.orange;
       texteStatut = 'Recherche du signal GPS…';
     } else {
-      couleurStatut = Colors.green;
+      couleurStatut = vertTokpa;
       texteStatut = 'En service · position envoyée';
     }
 
     return Scaffold(
+      // Comme l'écran d'une ligne dans l'appli client : la pastille puis le nom.
       appBar: AppBar(
-        backgroundColor: ligne.couleur,
-        foregroundColor: Colors.white,
-        title: Text('Ligne ${ligne.numero} · ${widget.bus.immatriculation}'),
+        title: Row(
+          children: [
+            _BadgeLigne(ligne),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'Ligne ${ligne.numero} · ${widget.bus.immatriculation}',
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -740,9 +799,7 @@ class _ServicePageState extends State<ServicePage> {
             height: 76,
             child: FilledButton.icon(
               style: FilledButton.styleFrom(
-                backgroundColor: _enService
-                    ? Colors.red.shade700
-                    : Colors.green.shade700,
+                backgroundColor: _enService ? Colors.red.shade700 : vertTokpa,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(18),
                 ),
