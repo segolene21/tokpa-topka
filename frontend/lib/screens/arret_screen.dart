@@ -82,7 +82,7 @@ class _ArretScreenState extends State<ArretScreen> {
             builder: (context, snapshot) {
               if (snapshot.hasError) {
                 return Text(
-                  'Temps d\'attente indisponible : ${snapshot.error}',
+                  'Pas de connexion : l\'heure du bus n\'est pas disponible.',
                   style: TextStyle(color: theme.colorScheme.error),
                 );
               }

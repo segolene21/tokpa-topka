@@ -162,8 +162,8 @@ class _CarteScreenState extends State<CarteScreen> {
                             color: Colors.red.shade50,
                             child: ListTile(
                               leading: const Icon(Icons.cloud_off),
-                              title: const Text('Position des bus indisponible'),
-                              subtitle: Text(snapshot.error.toString()),
+                              title: const Text('Pas de connexion'),
+                              subtitle: const Text('Les bus ne sont pas visibles pour le moment.'),
                             ),
                           ),
                         ),

@@ -39,12 +39,15 @@ qui envoient la position de leur bus.
 3. Il appuie sur **Démarrer le service** : le téléphone envoie sa position GPS à l'API
    toutes les 2 secondes, et le bus apparaît sur la carte des clients.
    L'appli doit rester ouverte à l'écran pendant le service.
-4. L'écran indique si l'envoi fonctionne, l'heure du dernier envoi et la vitesse
+4. L'écran dit simplement si tout va bien (« les voyageurs voient ton bus »)
+5. **Les fois suivantes**, l'appli se souvient de l'identifiant, de la ligne, du bus et
+   du sens : le chauffeur tape son code et démarre en un seul appui (« Mon bus »)
 
 <p align="center">
   <img src="docs/captures/6-chauffeur-connexion.png" alt="Connexion du chauffeur" width="200">
   <img src="docs/captures/7-chauffeur-ligne-bus.png" alt="Choix de la ligne et du bus" width="200">
   <img src="docs/captures/8-chauffeur-service.png" alt="Service en cours" width="200">
+  <img src="docs/captures/9-chauffeur-mon-bus.png" alt="Les fois suivantes : démarrage en un appui" width="200">
 </p>
 
 ## Organisation du dépôt
@@ -107,7 +110,7 @@ flutter run -d chrome
 
 Dans l'appli, se connecter avec un des comptes chauffeur ci-dessous, choisir une
 ligne, un bus et un sens, puis **Démarrer le service**. L'adresse de l'API se règle
-dans la rubrique « Serveur » de l'écran de connexion (par défaut `http://127.0.0.1:8000`).
+avec le bouton ⚙ (Réglages) de l'écran de connexion (par défaut `http://127.0.0.1:8000`).
 
 Comptes chauffeur de démonstration :
 

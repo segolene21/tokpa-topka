@@ -162,7 +162,7 @@ class _ResultatState extends State<_Resultat> {
           const Padding(
             padding: EdgeInsets.only(bottom: 8),
             child: Text(
-              'Votre position est inconnue : le calcul part du centre de Cotonou.',
+              'Position inconnue : on part du centre de Cotonou.',
               style: TextStyle(color: Colors.orange),
             ),
           ),
@@ -172,7 +172,7 @@ class _ResultatState extends State<_Resultat> {
           builder: (context, snapshot) {
             if (snapshot.hasError) {
               return Text(
-                'Recherche impossible : ${snapshot.error}',
+                'Pas de connexion : réessayez dans un instant.',
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               );
             }

@@ -59,7 +59,7 @@ class LigneScreen extends StatelessWidget {
           ),
           ListTile(
             title: Text(repo.nomLigne(ligne)),
-            subtitle: const Text('Tarif unique pour tout trajet sur la ligne'),
+            subtitle: const Text('Même prix, quel que soit le trajet'),
             trailing: Text(
               formatPrix(ligne.tarif),
               style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),

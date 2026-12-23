@@ -37,6 +37,10 @@
   .captures { display: flex; gap: 10pt; margin: 8pt 0 12pt; break-inside: avoid; }
   figure { margin: 0; flex: 0 0 31%; text-align: center; }
   figure img { width: 100%; border: 1px solid #000; }
+  .cote { align-items: flex-start; gap: 14pt; }
+  .cote > div { flex: 1; }
+  .cote figure { flex: 0 0 22%; }
+  .cote p:first-child { margin-top: 0; }
   figcaption { margin-top: 4pt; }
 </style>
 </head>
@@ -74,7 +78,7 @@
   <li><b>Le réseau ne change pas.</b> Les lignes, les arrêts et les tarifs sont ceux qui existent déjà. L'application les décrit, elle ne les modifie pas.</li>
   <li><b>Le paiement ne change pas.</b> Le voyageur paie son trajet comme avant. L'application ne fait qu'afficher le prix.</li>
   <li><b>Aucun équipement à installer.</b> Il n'y a ni boîtier GPS dans les bus, ni écran ou borne aux arrêts. Le seul outil nécessaire est le téléphone du chauffeur, qu'il a déjà.</li>
-  <li><b>Le travail du chauffeur ne change pas.</b> Avant de partir, il se connecte avec le code que lui a remis l'exploitant, choisit sa ligne, son bus et son sens, puis appuie sur un bouton. Ensuite, il conduit comme d'habitude : la position est envoyée toute seule, tant que l'application reste ouverte à l'écran.</li>
+  <li><b>Le travail du chauffeur ne change pas.</b> Avant de partir, il tape son code et appuie sur « Démarrer le service » : l'application se souvient de son identifiant, de sa ligne et de son bus. Ensuite, il conduit comme d'habitude : la position est envoyée toute seule, tant que l'application reste ouverte à l'écran.</li>
 </ul>
 
 <div class="bloc">
@@ -127,6 +131,7 @@
   <li>Liste des lignes avec leur tarif</li>
   <li>Recherche « Où aller ? » avec temps de marche et prix</li>
   <li>Arrêts favoris, gardés sur le téléphone</li>
+  <li>Messages en mots simples : en cas de problème, « Pas de connexion » plutôt qu'un message technique</li>
 </ul>
 </div>
 </section>
@@ -134,23 +139,32 @@
 <section>
 <h2>3. L'application chauffeur</h2>
 <p>Les positions des bus viennent d'une seconde application, réservée aux chauffeurs. Elle est séparée de l'application des voyageurs et n'est pas accessible depuis celle-ci : un voyageur ne doit pas pouvoir envoyer la position d'un bus.</p>
-<p>Elle reprend l'identité de l'application client : même logo, même icône, mêmes couleurs et même présentation des lignes. Le chauffeur reconnaît tout de suite un outil du même réseau.</p>
+<p>Elle est volontairement simple : de grands boutons, des mots de tous les jours et le moins d'étapes possible. Le chauffeur doit pouvoir démarrer en quelques secondes, avant de prendre la route.</p>
 
 <h3>Comment le chauffeur l'obtient</h3>
 <p>L'exploitant installe l'application sur le téléphone du chauffeur et l'enregistre dans le système. Il lui remet un identifiant et un code personnel à 6 chiffres. Il n'y a pas d'inscription libre : seul l'exploitant peut ajouter un chauffeur, avec une simple commande (python ajouter_chauffeur.py chauffeur7 "Nom du chauffeur") qui crée le code et l'affiche une seule fois.</p>
 
 <h3>Comment il s'en sert</h3>
+<p><b>La première fois</b>, il remplit trois choses : son compte, sa ligne et son bus.</p>
 <div class="captures">
-  <figure><img src="captures/6-chauffeur-connexion.png" alt=""><figcaption>1. Connexion avec l'identifiant et le code</figcaption></figure>
-  <figure><img src="captures/7-chauffeur-ligne-bus.png" alt=""><figcaption>2. Choix de la ligne et du bus</figcaption></figure>
-  <figure><img src="captures/8-chauffeur-service.png" alt=""><figcaption>3. Service en cours : la position est envoyée</figcaption></figure>
+  <figure><img src="captures/6-chauffeur-connexion.png" alt=""><figcaption>1. Il tape son identifiant et son code</figcaption></figure>
+  <figure><img src="captures/7-chauffeur-ligne-bus.png" alt=""><figcaption>2. Il choisit sa ligne et son bus</figcaption></figure>
+  <figure><img src="captures/8-chauffeur-service.png" alt=""><figcaption>3. Service en cours : les voyageurs voient son bus</figcaption></figure>
 </div>
 <ol>
   <li><b>Il se connecte</b> avec son identifiant et son code. Un code faux est refusé.</li>
-  <li><b>Il choisit sa ligne et son bus</b>, puis son sens : vers le terminus ou vers le départ.</li>
-  <li><b>Il appuie sur « Démarrer le service ».</b> L'application vérifie que le GPS est activé, puis envoie la position du bus toutes les 2 secondes. L'écran indique si l'envoi fonctionne, l'heure du dernier envoi et la vitesse.</li>
+  <li><b>Il choisit sa ligne et son bus</b>, puis le sens dans lequel il roule (« Je roule vers… »).</li>
+  <li><b>Il appuie sur « Démarrer le service ».</b> L'application vérifie que le GPS est activé, puis envoie la position du bus toutes les 2 secondes. L'écran dit simplement si tout va bien.</li>
   <li><b>En fin de service</b>, il appuie sur « Arrêter le service ». Le bus disparaît de la carte des voyageurs au bout de 2 minutes.</li>
 </ol>
+
+<div class="captures cote">
+  <figure><img src="captures/9-chauffeur-mon-bus.png" alt=""><figcaption>Les fois suivantes : démarrage en un appui</figcaption></figure>
+  <div>
+    <p><b>Les fois suivantes</b>, il ne fait plus que deux gestes. L'application se souvient de son identifiant, de sa ligne, de son bus et de son sens : il tape son code, puis appuie sur le gros bouton vert « Démarrer le service » de la carte « Mon bus ». S'il change de bus ou de ligne, la liste reste juste en dessous.</p>
+    <p>Le code, lui, n'est jamais enregistré sur le téléphone : si le téléphone est perdu, personne ne peut envoyer de position à la place du chauffeur.</p>
+  </div>
+</div>
 <p>Pendant le service, l'application doit rester ouverte à l'écran, le téléphone posé sur un support, comme un GPS de voiture. Elle n'a besoin que des données mobiles : chaque envoi pèse quelques dizaines d'octets.</p>
 
 <div class="bloc">
