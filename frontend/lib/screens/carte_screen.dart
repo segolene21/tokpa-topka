@@ -5,10 +5,13 @@ import 'package:latlong2/latlong.dart';
 import '../data/transport_repository.dart';
 import '../models/arret.dart';
 import '../models/bus.dart';
+import '../models/ligne.dart';
+import '../models/passage.dart';
 import '../services/localisation_service.dart';
 import '../utils/geo.dart';
 import '../utils/format.dart';
 import '../widgets/carte_de_base.dart';
+import 'a_propos_screen.dart';
 import 'arret_screen.dart';
 
 /// Écran 1 : carte avec ma position, les arrêts et les bus en direct.
@@ -23,6 +26,28 @@ class _CarteScreenState extends State<CarteScreen> {
   final _repo = TransportRepository.instance;
   final _localisation = LocalisationService.instance;
   final _mapController = MapController();
+
+  /// Ligne choisie dans le filtre, ou null pour afficher toutes les lignes.
+  String? _ligneFiltre;
+
+  List<Ligne> get _lignesAffichees =>
+      _ligneFiltre == null ? _repo.lignes : [_repo.ligne(_ligneFiltre!)];
+
+  List<Arret> get _arretsAffiches => _ligneFiltre == null
+      ? _repo.arrets
+      : [for (final id in _repo.ligne(_ligneFiltre!).arretIds) _repo.arret(id)];
+
+  void _filtrer(String? ligneId) {
+    setState(() => _ligneFiltre = ligneId);
+    if (ligneId == null) return;
+    // On cadre la carte sur la ligne choisie.
+    _mapController.fitCamera(
+      CameraFit.bounds(
+        bounds: LatLngBounds.fromPoints([for (final a in _arretsAffiches) a.position]),
+        padding: const EdgeInsets.fromLTRB(40, 90, 40, 130),
+      ),
+    );
+  }
 
   @override
   void initState() {
@@ -48,7 +73,7 @@ class _CarteScreenState extends State<CarteScreen> {
   }
 
   Arret _arretLePlusProche(LatLng position) {
-    return _repo.arrets.reduce(
+    return _arretsAffiches.reduce(
       (a, b) => distanceEntre(position, a.position) <= distanceEntre(position, b.position) ? a : b,
     );
   }
@@ -64,6 +89,15 @@ class _CarteScreenState extends State<CarteScreen> {
             const Text('Tokpa-Tokpa'),
           ],
         ),
+        actions: [
+          IconButton(
+            tooltip: 'À propos',
+            icon: const Icon(Icons.info_outline),
+            onPressed: () =>
+                Navigator.of(context)
+                    .push(MaterialPageRoute(builder: (_) => const AProposScreen())),
+          ),
+        ],
       ),
       body: ValueListenableBuilder<LatLng?>(
         valueListenable: _localisation.position,
@@ -75,7 +109,13 @@ class _CarteScreenState extends State<CarteScreen> {
                 initialData: _repo.busActuels,
                 builder: (context, snapshot) {
                   // En cas d'erreur, on garde les dernières positions connues.
-                  final bus = snapshot.hasError ? _repo.busActuels : snapshot.data ?? const <Bus>[];
+                  final tousLesBus = snapshot.hasError
+                      ? _repo.busActuels
+                      : snapshot.data ?? const <Bus>[];
+                  final bus = [
+                    for (final b in tousLesBus)
+                      if (_ligneFiltre == null || b.ligneId == _ligneFiltre) b,
+                  ];
                   return Stack(
                     children: [
                       FlutterMap(
@@ -88,7 +128,7 @@ class _CarteScreenState extends State<CarteScreen> {
                           coucheOpenStreetMap(),
                           PolylineLayer(
                             polylines: [
-                              for (final ligne in _repo.lignes)
+                              for (final ligne in _lignesAffichees)
                                 Polyline(
                                   points: [
                                     for (final id in ligne.arretIds) _repo.arret(id).position,
@@ -100,7 +140,7 @@ class _CarteScreenState extends State<CarteScreen> {
                           ),
                           MarkerLayer(
                             markers: [
-                              for (final arret in _repo.arrets)
+                              for (final arret in _arretsAffiches)
                                 marqueurArret(arret, onTap: () => _ouvrirArret(arret)),
                             ],
                           ),
@@ -132,9 +172,19 @@ class _CarteScreenState extends State<CarteScreen> {
                 },
               ),
               Positioned(
+                left: 0,
+                right: 0,
+                top: 8,
+                child: _FiltreLignes(
+                  lignes: _repo.lignes,
+                  selection: _ligneFiltre,
+                  onChoix: _filtrer,
+                ),
+              ),
+              Positioned(
                 left: 12,
                 right: 12,
-                top: 12,
+                top: 60,
                 child: ValueListenableBuilder<String?>(
                   valueListenable: _localisation.erreur,
                   builder: (context, erreur, _) => erreur == null
@@ -161,7 +211,11 @@ class _CarteScreenState extends State<CarteScreen> {
                     builder: (context) {
                       final arret = _arretLePlusProche(maPosition);
                       return _CarteArretProche(
+                        // Nouvelle clé quand l'arrêt ou le filtre change :
+                        // le prochain bus est redemandé à l'API.
+                        key: ValueKey('${arret.id}-$_ligneFiltre'),
                         arret: arret,
+                        ligneId: _ligneFiltre,
                         distance: distanceEntre(maPosition, arret.position),
                         onTap: () => _ouvrirArret(arret),
                       );
@@ -181,22 +235,95 @@ class _CarteScreenState extends State<CarteScreen> {
   }
 }
 
-class _CarteArretProche extends StatelessWidget {
-  const _CarteArretProche({required this.arret, required this.distance, required this.onTap});
+/// Pastilles en haut de la carte pour n'afficher qu'une ligne.
+class _FiltreLignes extends StatelessWidget {
+  const _FiltreLignes({required this.lignes, required this.selection, required this.onChoix});
+
+  final List<Ligne> lignes;
+  final String? selection;
+  final ValueChanged<String?> onChoix;
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: Row(
+        children: [
+          ChoiceChip(
+            label: const Text('Toutes les lignes'),
+            selected: selection == null,
+            onSelected: (_) => onChoix(null),
+          ),
+          for (final ligne in lignes) ...[
+            const SizedBox(width: 8),
+            ChoiceChip(
+              avatar: CircleAvatar(backgroundColor: ligne.couleur, radius: 8),
+              label: Text('Ligne ${ligne.numero}'),
+              selected: selection == ligne.id,
+              onSelected: (choisie) => onChoix(choisie ? ligne.id : null),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Carte en bas de l'écran : arrêt le plus proche et son prochain bus.
+class _CarteArretProche extends StatefulWidget {
+  const _CarteArretProche({
+    super.key,
+    required this.arret,
+    required this.ligneId,
+    required this.distance,
+    required this.onTap,
+  });
 
   final Arret arret;
+
+  /// Si une ligne est choisie dans le filtre, seuls ses bus comptent.
+  final String? ligneId;
   final double distance;
   final VoidCallback onTap;
 
   @override
+  State<_CarteArretProche> createState() => _CarteArretProcheState();
+}
+
+class _CarteArretProcheState extends State<_CarteArretProche> {
+  late final Stream<List<ProchainBus>> _prochains = TransportRepository.instance.prochainsBus(
+    widget.arret.id,
+    ligneId: widget.ligneId,
+  );
+
+  @override
   Widget build(BuildContext context) {
+    final distance = formatDistance(widget.distance);
     return Card(
       child: ListTile(
         leading: const Icon(Icons.directions_walk),
-        title: Text(arret.nom),
-        subtitle: Text('Arrêt le plus proche · ${formatDistance(distance)}'),
+        title: Text('${widget.arret.nom} · $distance'),
+        subtitle: StreamBuilder<List<ProchainBus>>(
+          stream: _prochains,
+          builder: (context, snapshot) {
+            if (snapshot.hasError) return const Text('Arrêt le plus proche');
+            if (!snapshot.hasData) return const Text('Recherche du prochain bus…');
+            final prochains = snapshot.data!;
+            if (prochains.isEmpty) return const Text('Aucun bus en service pour le moment');
+            final p = prochains.first;
+            final ligne = TransportRepository.instance.ligne(p.ligneId);
+            return Text(
+              'Ligne ${ligne.numero} vers ${p.direction} : ${formatDuree(p.attente)}',
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.primary,
+                fontWeight: FontWeight.bold,
+              ),
+            );
+          },
+        ),
         trailing: const Icon(Icons.chevron_right),
-        onTap: onTap,
+        onTap: widget.onTap,
       ),
     );
   }
