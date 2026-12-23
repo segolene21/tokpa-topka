@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Tokpa-Tokpa : rapport du projet</title>
+<style>
+  @page { size: A4; margin: 18mm 17mm 20mm; }
+  @page :first { margin: 0; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Roboto, Arial, sans-serif; font-size: 10.5pt; line-height: 1.5; color: #1d2433; margin: 0; }
+  h1, h2, h3 { color: #0E2243; line-height: 1.25; }
+  h2 { font-size: 16pt; margin: 0 0 10px; padding-bottom: 6px; border-bottom: 3px solid #1FD8A0; }
+  h3 { font-size: 12pt; margin: 18px 0 6px; }
+  p { margin: 0 0 8px; }
+  ul { margin: 0 0 8px; padding-left: 20px; }
+  li { margin-bottom: 3px; }
+  code { font-family: Consolas, "Courier New", monospace; font-size: 9.5pt; background: #eef2f7; padding: 1px 4px; border-radius: 3px; }
+  pre { font-family: Consolas, "Courier New", monospace; font-size: 8.8pt; line-height: 1.4; background: #0E2243; color: #e6edf7; padding: 10px 12px; border-radius: 6px; margin: 6px 0 10px; white-space: pre-wrap; break-inside: avoid; }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0 12px; font-size: 9.8pt; break-inside: avoid; }
+  th { background: #0E2243; color: #fff; text-align: left; padding: 6px 8px; font-weight: 600; }
+  td { padding: 5px 8px; border-bottom: 1px solid #dde3ec; vertical-align: top; }
+  tr:nth-child(even) td { background: #f5f8fb; }
+  section { break-before: page; }
+  .note { background: #eafbf5; border-left: 4px solid #1FD8A0; padding: 8px 12px; margin: 10px 0; border-radius: 0 6px 6px 0; }
+
+  /* Couverture */
+  .couverture { height: 296mm; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; background: #0E2243; color: #fff; margin: 0; padding: 0 25mm; }
+  .couverture img { width: 120mm; margin-bottom: 14mm; }
+  .couverture .titre { font-size: 15pt; color: #1FD8A0; margin-bottom: 4mm; }
+  .couverture .sous-titre { font-size: 11pt; color: #c9d6ea; max-width: 130mm; }
+  .couverture .bas { margin-top: 30mm; font-size: 10pt; color: #c9d6ea; }
+
+  /* Schéma */
+  .schema { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 12px 0 14px; break-inside: avoid; }
+  .boite { flex: 1; border: 2px solid #1070DE; border-radius: 8px; padding: 8px; text-align: center; font-size: 9.5pt; background: #f3f8ff; }
+  .boite b { display: block; color: #0E2243; font-size: 10.5pt; margin-bottom: 2px; }
+  .boite.serveur { border-color: #1FD8A0; background: #effcf7; }
+  .fleche { font-size: 9pt; color: #1070DE; text-align: center; min-width: 70px; }
+  .fleche span { display: block; font-size: 18pt; line-height: 1; }
+
+  /* Captures */
+  .captures { display: flex; gap: 10px; justify-content: space-between; margin: 8px 0; break-inside: avoid; }
+  figure { margin: 0; flex: 1; text-align: center; }
+  figure img { width: 100%; border: 1px solid #ccd5e0; border-radius: 6px; }
+  figcaption { font-size: 8.8pt; color: #555; margin-top: 3px; }
+
+  .equipe td:first-child { font-weight: 600; white-space: nowrap; }
+</style>
+</head>
+<body>
+
+<div class="couverture">
+  <img src="logo_horizontal.png" alt="Tokpa-Tokpa">
+  <div class="titre">Rapport du projet</div>
+  <div class="sous-titre">Application pour suivre les bus de Cotonou en temps réel : arrêts, position des bus, temps d'attente et tarifs.</div>
+  <div class="bas">
+    Ségolène DEGUI · Hans TALABI · Eloïne ADJE<br>
+    Dulcina DAVID · Eriel ATTINKANME · Parmenas ASSOSSOU<br><br>
+    Décembre 2026 · github.com/segolene21/tokpa-topka
+  </div>
+</div>
+
+<section>
+<h2>1. Contexte</h2>
+<p>À Cotonou, les bus de transport en commun circulent sans information pour les voyageurs : il n'y a ni horaires affichés aux arrêts, ni moyen de savoir où se trouve le bus. Celui qui attend à un arrêt ne sait pas si le prochain bus passera dans deux minutes ou dans une demi-heure. Il ne sait pas toujours non plus quelle ligne prendre pour aller à un endroit donné, ni combien coûte le trajet.</p>
+<p>Résultat : des attentes longues et imprévisibles, et des voyageurs qui se rabattent sur le zémidjan (moto-taxi), plus cher et moins sûr.</p>
+
+<h3>Notre réponse : Tokpa-Tokpa</h3>
+<p>Tokpa-Tokpa est une application mobile gratuite pour les voyageurs. Elle répond à trois questions simples :</p>
+<ul>
+  <li><b>Où est l'arrêt le plus proche, et quand passe le prochain bus ?</b> La carte montre les arrêts autour du client et les bus qui roulent, en direct.</li>
+  <li><b>Quelle ligne prendre pour aller à tel endroit ?</b> Le client choisit sa destination ; l'application lui indique l'arrêt où monter, la direction, le temps de marche et le prochain bus.</li>
+  <li><b>Combien ça coûte ?</b> Chaque ligne affiche son tarif en FCFA.</li>
+</ul>
+<p>Pour connaître la position des bus, nous n'avons pas besoin de boîtiers GPS coûteux : <b>le chauffeur utilise une seconde application sur son téléphone</b>, qui envoie la position du bus toutes les deux secondes.</p>
+
+<h3>Ce que contient le projet</h3>
+<table>
+  <tr><th style="width:28%">Partie</th><th>Rôle</th><th style="width:22%">Technologie</th></tr>
+  <tr><td>API (dossier <code>backend/</code>)</td><td>Connaît le réseau (arrêts, lignes, tarifs, bus), reçoit les positions des bus et calcule les temps d'arrivée.</td><td>Python, FastAPI</td></tr>
+  <tr><td>Application client (<code>frontend/</code>)</td><td>Application pour les voyageurs : carte, lignes et tarifs, recherche de trajet, favoris.</td><td>Flutter, OpenStreetMap</td></tr>
+  <tr><td>Application chauffeur (<code>chauffeur/</code>)</td><td>Le chauffeur choisit sa ligne, son bus et son sens, puis l'application envoie sa position GPS.</td><td>Flutter</td></tr>
+  <tr><td>Simulateur (<code>backend/simulateur.py</code>)</td><td>Fait rouler des bus virtuels pour tester et faire une démonstration sans vrais bus.</td><td>Python</td></tr>
+</table>
+
+<div class="note">Les arrêts, lignes et tarifs actuellement chargés sont des <b>données de démonstration</b> : les lieux existent, mais les positions sont approximatives et les tracés et tarifs sont inventés. Elles se remplacent en modifiant un seul fichier, sans toucher au code (voir partie 3).</div>
+</section>
+
+<section>
+<h2>2. L'application en images</h2>
+<div class="captures">
+  <figure><img src="captures/1-carte.png" alt=""><figcaption>Carte : arrêts, bus en direct, filtre par ligne et prochain bus</figcaption></figure>
+  <figure><img src="captures/2-arret.png" alt=""><figcaption>Un arrêt : lignes qui y passent et prochains bus</figcaption></figure>
+  <figure><img src="captures/3-lignes-et-tarifs.png" alt=""><figcaption>Lignes et tarifs en FCFA</figcaption></figure>
+</div>
+<div class="captures" style="justify-content:flex-start">
+  <figure style="flex:0 0 32%"><img src="captures/4-ou-aller.png" alt=""><figcaption>« Où aller ? » : quelle ligne prendre</figcaption></figure>
+  <figure style="flex:0 0 32%"><img src="captures/5-a-propos.png" alt=""><figcaption>À propos : le projet et l'équipe</figcaption></figure>
+  <div style="flex:1; font-size:9.8pt; padding-left:6px">
+    <h3 style="margin-top:0">Fonctionnalités</h3>
+    <ul>
+      <li>Écran d'ouverture animé avec le bus du logo</li>
+      <li>Carte des arrêts et des bus en temps réel (mise à jour toutes les 3 secondes)</li>
+      <li>Arrêt le plus proche du client et son prochain bus</li>
+      <li>Filtre pour n'afficher qu'une ligne</li>
+      <li>Temps d'attente à chaque arrêt</li>
+      <li>Liste des lignes avec leur tarif</li>
+      <li>Recherche « Où aller ? » avec temps de marche et prix</li>
+      <li>Arrêts favoris, gardés sur le téléphone</li>
+    </ul>
+  </div>
+</div>
+</section>
+
+<section>
+<h2>3. Fonctionnement de l'API</h2>
+
+<h3>Vue d'ensemble</h3>
+<div class="schema">
+  <div class="boite"><b>Application chauffeur</b>Position GPS du bus</div>
+  <div class="fleche">toutes les 2 s<span>→</span>POST</div>
+  <div class="boite serveur"><b>API Tokpa-Tokpa</b>Situe le bus sur sa ligne et calcule les temps d'arrivée</div>
+  <div class="fleche">toutes les 3 s<span>→</span>GET</div>
+  <div class="boite"><b>Application client</b>Carte, attente, trajets</div>
+</div>
+<p>L'API est le cœur du système. Elle charge le réseau depuis le fichier <code>backend/app/data/donnees.json</code> (arrêts, lignes, tarifs, bus) et garde en mémoire la dernière position de chaque bus. Elle échange uniquement du JSON. Un bus qui n'a pas envoyé de position depuis 2 minutes est considéré comme hors service et disparaît de la carte.</p>
+
+<h3>Les routes</h3>
+<table>
+  <tr><th style="width:38%">Route</th><th>Ce qu'elle renvoie</th><th style="width:14%">Utilisée par</th></tr>
+  <tr><td><code>GET /arrets</code></td><td>Tous les arrêts, avec leur position et les lignes qui y passent</td><td>Client</td></tr>
+  <tr><td><code>GET /arrets/{id}</code></td><td>Un arrêt</td><td>Client</td></tr>
+  <tr><td><code>GET /arrets/{id}/prochains-bus</code></td><td>Les bus qui vont passer à l'arrêt, du plus proche au plus éloigné, avec la distance et le temps d'attente. Filtres possibles : <code>?ligne=l1</code>, <code>?sens=aller</code></td><td>Client</td></tr>
+  <tr><td><code>GET /lignes</code></td><td>Toutes les lignes : numéro, nom, couleur, tarif, arrêts</td><td>Client, chauffeur</td></tr>
+  <tr><td><code>GET /lignes/{id}</code></td><td>Une ligne avec le détail de ses arrêts dans l'ordre</td><td>Client</td></tr>
+  <tr><td><code>GET /bus</code></td><td>Les bus en service et leur position actuelle (filtre <code>?ligne=</code>)</td><td>Client</td></tr>
+  <tr><td><code>GET /flotte</code></td><td>Tous les bus du réseau, en service ou non</td><td>Chauffeur</td></tr>
+  <tr><td><code>POST /bus/{id}/position</code></td><td>Reçoit la position d'un bus et renvoie son état mis à jour</td><td>Chauffeur</td></tr>
+  <tr><td><code>GET /trajets?destination=&amp;lat=&amp;lng=</code></td><td>Comment aller à un arrêt depuis la position du client : lignes directes, arrêt où monter, marche, prix, prochain bus</td><td>Client</td></tr>
+</table>
+<p>Une documentation interactive, générée automatiquement par FastAPI, permet d'essayer chaque route depuis le navigateur : <code>http://127.0.0.1:8000/docs</code>.</p>
+
+<div style="break-inside: avoid">
+<h3>Exemple 1 : le chauffeur envoie sa position</h3>
+<pre>POST /bus/bus1/position
+{ "lat": 6.3780, "lng": 2.4150, "vitesse": 7.0, "sens": "aller" }
+
+Réponse :
+{ "id": "bus1", "ligne_id": "l1", "immatriculation": "AB 1234 RB",
+  "lat": 6.378, "lng": 2.415, "vitesse": 7.0, "sens": "aller",
+  "direction": "Carrefour Godomey", "progression": 2129.6,
+  "derniere_maj": "2026-12-23T06:13:37Z" }</pre>
+<p>La vitesse (en m/s) et le sens sont facultatifs : sans vitesse, l'API la calcule à partir de la position précédente ; sans sens, elle le devine.</p>
+</div>
+
+<div style="break-inside: avoid">
+<h3>Exemple 2 : le client demande les prochains bus à l'arrêt Zongo</h3>
+<pre>GET /arrets/zongo/prochains-bus
+
+[ { "bus_id": "bus2", "immatriculation": "AB 5678 RB",
+    "ligne_id": "l1", "ligne_numero": "1", "sens": "retour",
+    "direction": "Marché Dantokpa", "distance_m": 2129, "attente_s": 304 },
+  { "bus_id": "bus7", "immatriculation": "DE 2718 RB",
+    "ligne_id": "l4", "ligne_numero": "4", "sens": "aller",
+    "direction": "Calavi Kpota", "distance_m": 8282, "attente_s": 1183 } ]</pre>
+<p>L'application affiche ici « Ligne 1 vers Marché Dantokpa : 5 min ».</p>
+</div>
+
+<h3>Comment l'API calcule le temps d'attente</h3>
+<p>Chaque ligne est vue comme un <b>circuit aller-retour</b> : par exemple, Dantokpa → Zongo → … → Godomey, puis retour jusqu'à Dantokpa. Le calcul se fait en trois étapes :</p>
+<ol>
+  <li><b>Situer le bus sur sa ligne.</b> La position GPS envoyée par le chauffeur n'est jamais exactement sur le tracé. L'API cherche le point du tracé le plus proche et en déduit la <i>progression</i> du bus : la distance déjà parcourue sur le circuit, en mètres.</li>
+  <li><b>Trouver le prochain passage à l'arrêt.</b> L'API connaît la progression de chaque arrêt sur le circuit (à l'aller et au retour). La distance restante est la différence entre la progression du prochain passage à l'arrêt et celle du bus.</li>
+  <li><b>Convertir en temps.</b> Temps d'attente = distance restante ÷ vitesse du bus. Si le bus est à l'arrêt ou que sa vitesse est inconnue, l'API prend une vitesse moyenne de 20 km/h (5,5 m/s), réaliste en ville.</li>
+</ol>
+<p><b>Le sens du bus.</b> Au même endroit, un bus peut aller dans un sens ou dans l'autre. Le chauffeur l'indique dans son application. S'il ne le fait pas, l'API choisit le sens le plus cohérent avec la position précédente : un bus avance, il ne recule pas.</p>
+<p><b>La recherche de trajet</b> (<code>/trajets</code>) réutilise ce calcul : pour chaque ligne qui dessert la destination, l'API choisit l'arrêt le plus proche du client, calcule le temps de marche (4,5 km/h), le sens à prendre et le prochain bus dans ce sens. Si la destination est à moins de 500 m, elle conseille de marcher.</p>
+
+<div style="break-inside: avoid">
+<h3>Les données du réseau</h3>
+<p>Tout le réseau est décrit dans un seul fichier JSON. Ajouter un arrêt, une ligne ou un bus ne demande aucune modification du code :</p>
+<pre>{ "arrets": [ { "id": "zongo", "nom": "Zongo", "lat": 6.3712, "lng": 2.4232 }, … ],
+  "lignes": [ { "id": "l1", "numero": "1", "couleur": "#1E88E5", "tarif": 300,
+                "arret_ids": ["dantokpa", "zongo", "etoile_rouge", …, "godomey"] }, … ],
+  "bus":    [ { "id": "bus1", "ligne_id": "l1", "immatriculation": "AB 1234 RB" }, … ] }</pre>
+<p>Le réseau de démonstration compte 25 arrêts, 7 lignes (de 200 à 350 FCFA) et 12 bus.</p>
+</div>
+
+<h3>Qualité</h3>
+<ul>
+  <li>28 tests automatiques pour l'API (calculs géographiques et toutes les routes), avec leur propre jeu de données ;</li>
+  <li>12 tests pour l'application client (formatage, chargement des données, favoris, écran d'ouverture) ;</li>
+  <li>une branche par fonctionnalité et une <i>pull request</i> avant chaque fusion dans <code>main</code>.</li>
+</ul>
+
+<div style="break-inside: avoid">
+<h3>Lancer le projet</h3>
+<pre># 1. L'API
+cd backend
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload
+
+# 2. Des bus virtuels (dans un autre terminal)
+python simulateur.py
+
+# 3. L'application client
+cd frontend
+flutter run -d chrome</pre>
+<p>Le détail est dans le <code>README.md</code> du dépôt.</p>
+</div>
+</section>
+
+<section>
+<h2>4. L'équipe</h2>
+<table class="equipe">
+  <tr><th style="width:30%">Membre</th><th>Contribution</th></tr>
+  <tr><td>Ségolène DEGUI</td><td>Coordination du projet, API (routes, calcul des temps d'arrivée, simulateur), application client, écran d'ouverture</td></tr>
+  <tr><td>Hans TALABI</td><td>API : route <code>/flotte</code> (liste des bus) et jeu de données séparé pour les tests</td></tr>
+  <tr><td>Eloïne ADJE</td><td>Application chauffeur : choix de la ligne, du bus et du sens, envoi de la position GPS</td></tr>
+  <tr><td>Dulcina DAVID</td><td>Arrêts favoris dans l'application client et leurs tests</td></tr>
+  <tr><td>Eriel ATTINKANME</td><td>Logo, icône de l'application et identité visuelle</td></tr>
+  <tr><td>Parmenas ASSOSSOU</td><td>Données réelles du réseau : arrêts, lignes et tarifs</td></tr>
+</table>
+
+<h2 style="margin-top:24px">5. Limites et suites possibles</h2>
+<ul>
+  <li><b>Données réelles :</b> remplacer les données de démonstration par les arrêts, tracés et tarifs relevés sur le terrain.</li>
+  <li><b>Mise en ligne :</b> héberger l'API sur un serveur et publier l'application, pour qu'elle soit utilisable hors de nos ordinateurs.</li>
+  <li><b>Sécurité :</b> aujourd'hui, n'importe qui peut envoyer la position d'un bus. Il faudra une connexion des chauffeurs.</li>
+  <li><b>Historique :</b> les positions sont gardées en mémoire et perdues au redémarrage de l'API ; une base de données permettrait des statistiques (retards, fréquentation).</li>
+  <li><b>Correspondances :</b> la recherche de trajet ne propose que des lignes directes ; elle pourrait proposer des trajets avec un changement de bus.</li>
+</ul>
+</section>
+
+</body>
+</html>
