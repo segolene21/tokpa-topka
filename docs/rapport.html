@@ -74,7 +74,7 @@
   <li><b>Le réseau ne change pas.</b> Les lignes, les arrêts et les tarifs sont ceux qui existent déjà. L'application les décrit, elle ne les modifie pas.</li>
   <li><b>Le paiement ne change pas.</b> Le voyageur paie son trajet comme avant. L'application ne fait qu'afficher le prix.</li>
   <li><b>Aucun équipement à installer.</b> Il n'y a ni boîtier GPS dans les bus, ni écran ou borne aux arrêts. Le seul outil nécessaire est le téléphone du chauffeur, qu'il a déjà.</li>
-  <li><b>Le travail du chauffeur ne change pas.</b> Avant de partir, il choisit sa ligne, son bus et son sens, puis appuie sur un bouton. Ensuite, il conduit comme d'habitude : la position est envoyée toute seule.</li>
+  <li><b>Le travail du chauffeur ne change pas.</b> Avant de partir, il se connecte avec le code que lui a remis l'exploitant, choisit sa ligne, son bus et son sens, puis appuie sur un bouton. Ensuite, il conduit comme d'habitude : la position est envoyée toute seule, tant que l'application reste ouverte à l'écran.</li>
 </ul>
 
 <div class="bloc">
@@ -99,7 +99,7 @@
   <tr><th style="width:30%">Partie</th><th>Rôle</th><th style="width:22%">Technologie</th></tr>
   <tr><td>API (dossier backend)</td><td>Connaît le réseau (arrêts, lignes, tarifs, bus), reçoit les positions des bus et calcule les temps d'arrivée.</td><td>Python, FastAPI</td></tr>
   <tr><td>Application client (dossier frontend)</td><td>Application pour les voyageurs : carte, lignes et tarifs, recherche de trajet, favoris.</td><td>Flutter, OpenStreetMap</td></tr>
-  <tr><td>Application chauffeur (dossier chauffeur)</td><td>Le chauffeur choisit sa ligne, son bus et son sens, puis l'application envoie sa position GPS.</td><td>Flutter</td></tr>
+  <tr><td>Application chauffeur (dossier chauffeur)</td><td>Le chauffeur se connecte, choisit sa ligne, son bus et son sens, puis l'application envoie sa position GPS.</td><td>Flutter</td></tr>
   <tr><td>Simulateur (backend/simulateur.py)</td><td>Fait rouler des bus virtuels pour tester et faire une démonstration sans vrais bus.</td><td>Python</td></tr>
 </table>
 </section>
@@ -132,7 +132,39 @@
 </section>
 
 <section>
-<h2>3. Fonctionnement de l'API</h2>
+<h2>3. L'application chauffeur</h2>
+<p>Les positions des bus viennent d'une seconde application, réservée aux chauffeurs. Elle est séparée de l'application des voyageurs et n'est pas accessible depuis celle-ci : un voyageur ne doit pas pouvoir envoyer la position d'un bus.</p>
+
+<h3>Comment le chauffeur l'obtient</h3>
+<p>L'exploitant installe l'application sur le téléphone du chauffeur et l'enregistre dans le système. Il lui remet un identifiant et un code personnel à 6 chiffres. Il n'y a pas d'inscription libre : seul l'exploitant peut ajouter un chauffeur, avec une simple commande (python ajouter_chauffeur.py chauffeur7 "Nom du chauffeur") qui crée le code et l'affiche une seule fois.</p>
+
+<h3>Comment il s'en sert</h3>
+<div class="captures">
+  <figure><img src="captures/6-chauffeur-connexion.png" alt=""><figcaption>1. Connexion avec l'identifiant et le code</figcaption></figure>
+  <figure><img src="captures/7-chauffeur-ligne-bus.png" alt=""><figcaption>2. Choix de la ligne et du bus</figcaption></figure>
+  <figure><img src="captures/8-chauffeur-service.png" alt=""><figcaption>3. Service en cours : la position est envoyée</figcaption></figure>
+</div>
+<ol>
+  <li><b>Il se connecte</b> avec son identifiant et son code. Un code faux est refusé.</li>
+  <li><b>Il choisit sa ligne et son bus</b>, puis son sens : vers le terminus ou vers le départ.</li>
+  <li><b>Il appuie sur « Démarrer le service ».</b> L'application vérifie que le GPS est activé, puis envoie la position du bus toutes les 2 secondes. L'écran indique si l'envoi fonctionne, l'heure du dernier envoi et la vitesse.</li>
+  <li><b>En fin de service</b>, il appuie sur « Arrêter le service ». Le bus disparaît de la carte des voyageurs au bout de 2 minutes.</li>
+</ol>
+<p>Pendant le service, l'application doit rester ouverte à l'écran, le téléphone posé sur un support, comme un GPS de voiture. Elle n'a besoin que des données mobiles : chaque envoi pèse quelques dizaines d'octets.</p>
+
+<div class="bloc">
+<h3>Pourquoi une connexion pour les chauffeurs</h3>
+<p>Sans connexion, n'importe qui connaissant l'adresse de l'API pourrait envoyer une fausse position et faire apparaître un bus au mauvais endroit. La connexion garantit que seules les personnes enregistrées par l'exploitant alimentent la carte. Elle ne concerne que les chauffeurs : les voyageurs n'ont jamais à se connecter.</p>
+<ul>
+  <li>Le code personnel n'est jamais stocké en clair : le fichier du réseau ne contient qu'une empreinte du code (algorithme PBKDF2-SHA256), qui ne permet pas de le retrouver.</li>
+  <li>À la connexion, l'API remet à l'application un jeton, une longue clé aléatoire. L'application le joint à chaque envoi de position ; sans jeton valide, l'API refuse l'envoi.</li>
+  <li>Comme le reste du réseau, les comptes chauffeurs sont dans le fichier de données : aucune base de données n'est nécessaire.</li>
+</ul>
+</div>
+</section>
+
+<section>
+<h2>4. Fonctionnement de l'API</h2>
 
 <h3>Vue d'ensemble</h3>
 <div class="schema">
@@ -155,15 +187,23 @@
   <tr><td>GET /lignes/{id}</td><td>Une ligne avec le détail de ses arrêts dans l'ordre</td><td>Client</td></tr>
   <tr><td>GET /bus</td><td>Les bus en service et leur position actuelle (filtre ?ligne=)</td><td>Client</td></tr>
   <tr><td>GET /flotte</td><td>Tous les bus du réseau, en service ou non</td><td>Chauffeur</td></tr>
-  <tr><td>POST /bus/{id}/position</td><td>Reçoit la position d'un bus et renvoie son état mis à jour</td><td>Chauffeur</td></tr>
+  <tr><td>POST /chauffeurs/connexion</td><td>Vérifie l'identifiant et le code du chauffeur, et renvoie un jeton</td><td>Chauffeur</td></tr>
+  <tr><td>POST /bus/{id}/position</td><td>Reçoit la position d'un bus et renvoie son état mis à jour. Réservée aux chauffeurs connectés (jeton obligatoire)</td><td>Chauffeur</td></tr>
   <tr><td>GET /trajets?destination= &amp;lat=&amp;lng=</td><td>Comment aller à un arrêt depuis la position du client : lignes directes, arrêt où monter, marche, prix, prochain bus</td><td>Client</td></tr>
 </table>
 </div>
 <p>Une documentation interactive, générée automatiquement par FastAPI, permet d'essayer chaque route depuis le navigateur, à l'adresse http://127.0.0.1:8000/docs.</p>
 
 <div class="bloc">
-<h3>Exemple 1 : le chauffeur envoie sa position</h3>
-<pre>POST /bus/bus1/position
+<h3>Exemple 1 : le chauffeur se connecte, puis envoie sa position</h3>
+<pre>POST /chauffeurs/connexion
+{ "identifiant": "chauffeur1", "code": "······" }
+
+Réponse :
+{ "jeton": "Xq3…", "identifiant": "chauffeur1", "nom": "Chauffeur 1" }
+
+POST /bus/bus1/position
+Authorization: Bearer Xq3…
 { "lat": 6.3780, "lng": 2.4150, "vitesse": 7.0, "sens": "aller" }
 
 Réponse :
@@ -212,7 +252,7 @@ Réponse :
 <div class="bloc">
 <h3>Qualité</h3>
 <ul>
-  <li>28 tests automatiques pour l'API (calculs géographiques et toutes les routes), avec leur propre jeu de données ;</li>
+  <li>35 tests automatiques pour l'API (calculs géographiques, toutes les routes et la connexion des chauffeurs), avec leur propre jeu de données ;</li>
   <li>12 tests pour l'application client (formatage, chargement des données, favoris, écran d'ouverture) ;</li>
   <li>une branche par fonctionnalité et une pull request avant chaque fusion dans la branche principale.</li>
 </ul>
@@ -232,16 +272,20 @@ python simulateur.py
 
 3. L'application client
 cd frontend
+flutter run -d chrome
+
+4. L'application chauffeur (se connecter avec un compte chauffeur)
+cd chauffeur
 flutter run -d chrome</pre>
 <p>Le détail est dans le fichier README.md du dépôt.</p>
 </div>
 </section>
 
 <section>
-<h2>4. L'équipe</h2>
+<h2>5. L'équipe</h2>
 <table>
   <tr><th style="width:32%">Membre</th><th>Contribution</th></tr>
-  <tr><td>Ségolène DEGUI</td><td>Coordination du projet, API (routes, calcul des temps d'arrivée, simulateur), application client, écran d'ouverture</td></tr>
+  <tr><td>Ségolène DEGUI</td><td>Coordination du projet, API (routes, calcul des temps d'arrivée, connexion des chauffeurs, simulateur), application client, écran d'ouverture</td></tr>
   <tr><td>Hans TALABI</td><td>API : route /flotte (liste des bus) et jeu de données séparé pour les tests</td></tr>
   <tr><td>Eloïne ADJE</td><td>Application chauffeur : choix de la ligne, du bus et du sens, envoi de la position GPS</td></tr>
   <tr><td>Dulcina DAVID</td><td>Arrêts favoris dans l'application client et leurs tests</td></tr>
@@ -249,10 +293,11 @@ flutter run -d chrome</pre>
   <tr><td>Parmenas ASSOSSOU</td><td>Données du réseau : arrêts, lignes et tarifs</td></tr>
 </table>
 
-<h2 style="margin-top:24pt">5. Limites et suites possibles</h2>
+<h2 style="margin-top:24pt">6. Limites et suites possibles</h2>
 <ul>
   <li><b>Mise en ligne :</b> héberger l'API sur un serveur et publier l'application, pour qu'elle soit utilisable hors de nos ordinateurs.</li>
-  <li><b>Sécurité :</b> aujourd'hui, n'importe qui peut envoyer la position d'un bus. Il faudra une connexion pour les chauffeurs uniquement : les voyageurs, eux, n'auront jamais à se connecter.</li>
+  <li><b>Envoi en arrière-plan :</b> aujourd'hui, l'application chauffeur doit rester ouverte à l'écran. Un service en arrière-plan permettrait de continuer l'envoi téléphone verrouillé.</li>
+  <li><b>Sécurité :</b> bloquer un compte chauffeur après plusieurs codes faux, et chiffrer les échanges (HTTPS) une fois l'API mise en ligne.</li>
   <li><b>Historique :</b> les positions sont gardées en mémoire et perdues au redémarrage de l'API ; une base de données permettrait des statistiques (retards, fréquentation).</li>
   <li><b>Correspondances :</b> la recherche de trajet ne propose que des lignes directes ; elle pourrait proposer des trajets avec un changement de bus.</li>
 </ul>

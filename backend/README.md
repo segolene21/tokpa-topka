@@ -19,7 +19,7 @@ uvicorn app.main:app --reload
 Simulateur de bus, dans un deuxième terminal :
 
 ```bash
-python simulateur.py                  # envoie les positions toutes les 2 s
+python simulateur.py                  # se connecte comme chauffeur1, envoie toutes les 2 s
 python simulateur.py --intervalle 1   # plus rapide
 ```
 
@@ -39,7 +39,9 @@ app/
   geo.py           Distances, parcours aller-retour, projection GPS
   data/
     donnees.json   Arrêts, lignes, tarifs et bus du réseau
+  chauffeurs.py    Connexion des chauffeurs (codes protégés, jetons)
 simulateur.py      Fait rouler des bus virtuels en envoyant leur position à l'API
+ajouter_chauffeur.py  Enregistre un nouveau chauffeur et lui crée un code personnel
 tests/             Tests automatiques (pytest)
 ```
 
@@ -54,17 +56,55 @@ tests/             Tests automatiques (pytest)
 | GET | `/lignes/{id}` | Détail d'une ligne avec ses arrêts |
 | GET | `/bus` | Bus en service et leur position (filtre : `ligne`) |
 | GET | `/flotte` | Liste de tous les bus du réseau, en service ou non |
-| POST | `/bus/{id}/position` | Le chauffeur (ou le simulateur) envoie la position du bus |
+| POST | `/chauffeurs/connexion` | Connexion d'un chauffeur : renvoie un jeton |
+| POST | `/bus/{id}/position` | Le chauffeur connecté envoie la position du bus (jeton obligatoire) |
 | GET | `/trajets?destination=…&lat=…&lng=…` | Comment aller à un arrêt depuis la position du client |
 
 Un identifiant inconnu renvoie une erreur **404**, une donnée invalide
-(par exemple une latitude de 200) une erreur **422**.
+(par exemple une latitude de 200) une erreur **422**, un envoi de position sans
+jeton valide une erreur **401**.
+
+### Connexion des chauffeurs
+
+Seuls les chauffeurs enregistrés par l'exploitant peuvent envoyer la position
+d'un bus. Les comptes sont dans `app/data/donnees.json` (liste `chauffeurs`) : le
+code personnel n'y est jamais en clair, seule une empreinte PBKDF2-SHA256 est
+gardée. Les voyageurs n'ont jamais besoin de se connecter.
+
+```http
+POST /chauffeurs/connexion
+Content-Type: application/json
+
+{ "identifiant": "chauffeur1", "code": "977209" }
+```
+
+La réponse contient un `jeton`, à envoyer avec chaque position dans l'en-tête
+`Authorization: Bearer <jeton>`. Dans la documentation interactive (`/docs`),
+le bouton **Authorize** permet de coller ce jeton.
+
+Comptes de démonstration :
+
+| Identifiant | Code |
+|---|---|
+| chauffeur1 | 977209 |
+| chauffeur2 | 146926 |
+| chauffeur3 | 826052 |
+| chauffeur4 | 598236 |
+| chauffeur5 | 676420 |
+| chauffeur6 | 249456 |
+
+Enregistrer un nouveau chauffeur :
+
+```bash
+python ajouter_chauffeur.py chauffeur7 "Nom du chauffeur"
+```
 
 ### Exemple : envoyer la position d'un bus
 
 ```http
 POST /bus/bus1/position
 Content-Type: application/json
+Authorization: Bearer <jeton>
 
 { "lat": 6.3780, "lng": 2.4150, "vitesse": 7.0, "sens": "aller" }
 ```
