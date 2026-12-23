@@ -108,7 +108,11 @@ class _AccueilState extends State<Accueil> {
     return Scaffold(
       body: IndexedStack(
         index: _onglet,
-        children: const [CarteScreen(), LignesScreen(), OuAllerScreen()],
+        children: [
+          CarteScreen(onChoisirTrajet: () => setState(() => _onglet = 2)),
+          const LignesScreen(),
+          const OuAllerScreen(),
+        ],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _onglet,

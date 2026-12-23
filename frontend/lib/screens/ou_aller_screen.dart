@@ -8,8 +8,11 @@ import '../services/localisation_service.dart';
 import '../utils/format.dart';
 import '../widgets/badge_ligne.dart';
 
-/// Écran 4 : le client choisit une destination et l'application lui indique
-/// l'arrêt où monter, la ligne à prendre, le prix et le temps d'attente.
+/// Écran 4 : le client indique où il est et où il va ; l'application lui
+/// indique l'arrêt où monter, la ligne à prendre, le prix et le temps d'attente.
+///
+/// S'il partage sa position, « Je suis à » vaut « Ma position ». Sinon, il
+/// choisit simplement l'arrêt où il se trouve.
 class OuAllerScreen extends StatefulWidget {
   const OuAllerScreen({super.key});
 
@@ -17,19 +20,47 @@ class OuAllerScreen extends StatefulWidget {
   State<OuAllerScreen> createState() => _OuAllerScreenState();
 }
 
+/// Les deux champs du formulaire de trajet.
+enum _Champ { depart, destination }
+
 class _OuAllerScreenState extends State<OuAllerScreen> {
   final _repo = TransportRepository.instance;
   final _localisation = LocalisationService.instance;
   final _recherche = TextEditingController();
   Arret? _destination;
 
-  /// Arrêt de départ choisi par le voyageur quand il ne partage pas sa position.
+  /// Arrêt de départ choisi à la main. S'il est vide, on part de la position.
   Arret? _depart;
 
+  /// Champ que le voyageur a touché pour le modifier.
+  _Champ? _champTouche;
+
   bool get _positionConnue => _localisation.position.value != null;
+  bool get _departConnu => _depart != null || _positionConnue;
+
+  /// Champ dont on affiche la liste d'arrêts : celui que le voyageur a touché,
+  /// sinon le premier qui manque (d'abord « Je suis à », puis « Je vais à »).
+  _Champ? get _champActif {
+    if (_champTouche != null) return _champTouche;
+    if (!_departConnu) return _Champ.depart;
+    if (_destination == null) return _Champ.destination;
+    return null;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    // Si la position arrive après coup, « Je suis à » passe à « Ma position ».
+    _localisation.position.addListener(_positionChangee);
+  }
+
+  void _positionChangee() {
+    if (mounted) setState(() {});
+  }
 
   @override
   void dispose() {
+    _localisation.position.removeListener(_positionChangee);
     _recherche.dispose();
     super.dispose();
   }
@@ -37,42 +68,92 @@ class _OuAllerScreenState extends State<OuAllerScreen> {
   void _choisir(void Function() choix) {
     FocusScope.of(context).unfocus();
     _recherche.clear();
-    setState(choix);
+    setState(() {
+      choix();
+      _champTouche = null;
+    });
+  }
+
+  void _toucher(_Champ champ) {
+    _recherche.clear();
+    setState(() => _champTouche = _champActif == champ ? null : champ);
   }
 
   Future<void> _utiliserMaPosition() async {
     await _localisation.actualiser();
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    if (_positionConnue) {
+      _choisir(() => _depart = null);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Position non partagée : choisissez votre arrêt.')),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final Widget corps;
-    if (_destination == null) {
-      corps = _listeArrets(
-        indice: 'Rechercher un arrêt (ex. : Dantokpa)',
-        onChoix: (arret) => _choisir(() => _destination = arret),
-      );
-    } else if (!_positionConnue && _depart == null) {
-      // Sans position, le voyageur indique simplement d'où il part.
-      corps = _listeArrets(
-        indice: 'Rechercher mon arrêt de départ',
-        entete: _EnteteDepart(onUtiliserPosition: _utiliserMaPosition),
+    final champ = _champActif;
+    final Widget bas;
+    if (champ == _Champ.depart) {
+      bas = _listeArrets(
+        indice: 'Rechercher l\'arrêt où je suis',
+        entete: _EnteteDepart(
+          positionConnue: _positionConnue,
+          utiliseDejaPosition: _depart == null && _positionConnue,
+          onUtiliserPosition: _utiliserMaPosition,
+        ),
         onChoix: (arret) => _choisir(() => _depart = arret),
       );
+    } else if (champ == _Champ.destination) {
+      bas = _listeArrets(
+        indice: 'Rechercher ma destination (ex. : Zongo)',
+        onChoix: (arret) => _choisir(() => _destination = arret),
+      );
     } else {
-      corps = _Resultat(
-        // Nouvelle clé si la destination ou le départ change : la recherche repart de zéro.
-        key: ValueKey('${_destination!.id}-${_depart?.id}'),
+      bas = _Resultat(
+        // Nouvelle clé si le départ ou la destination change : la recherche repart de zéro.
+        key: ValueKey('${_depart?.id}-${_destination!.id}'),
         destination: _destination!,
-        depart: _positionConnue ? null : _depart,
-        onChanger: () => setState(() => _destination = null),
-        onChangerDepart: () => setState(() => _depart = null),
+        depart: _depart,
       );
     }
     return Scaffold(
       appBar: AppBar(title: const Text('Où allez-vous ?')),
-      body: corps,
+      body: Column(
+        children: [
+          _formulaire(champ),
+          Expanded(child: bas),
+        ],
+      ),
+    );
+  }
+
+  /// « Je suis à » et « Je vais à », toujours visibles en haut de l'écran.
+  Widget _formulaire(_Champ? champ) {
+    return Card(
+      margin: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+      child: Column(
+        children: [
+          _ChampTrajet(
+            icone: Icons.trip_origin,
+            libelle: 'Je suis à',
+            valeur: _depart?.nom ?? (_positionConnue ? 'Ma position' : null),
+            vide: 'Choisir l\'arrêt où je suis',
+            actif: champ == _Champ.depart,
+            onTap: () => _toucher(_Champ.depart),
+          ),
+          const Divider(height: 1),
+          _ChampTrajet(
+            icone: Icons.flag,
+            libelle: 'Je vais à',
+            valeur: _destination?.nom,
+            vide: 'Choisir ma destination',
+            actif: champ == _Champ.destination,
+            onTap: () => _toucher(_Champ.destination),
+          ),
+        ],
+      ),
     );
   }
 
@@ -151,29 +232,74 @@ class _OuAllerScreenState extends State<OuAllerScreen> {
   }
 }
 
-/// Affiché quand le voyageur ne partage pas sa position.
-class _EnteteDepart extends StatelessWidget {
-  const _EnteteDepart({required this.onUtiliserPosition});
+/// Un champ du formulaire : « Je suis à … » ou « Je vais à … ».
+class _ChampTrajet extends StatelessWidget {
+  const _ChampTrajet({
+    required this.icone,
+    required this.libelle,
+    required this.valeur,
+    required this.vide,
+    required this.actif,
+    required this.onTap,
+  });
 
+  final IconData icone;
+  final String libelle;
+  final String? valeur;
+  final String vide;
+  final bool actif;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final couleur = Theme.of(context).colorScheme.primary;
+    return ListTile(
+      selected: actif,
+      leading: Icon(icone),
+      title: Text(libelle),
+      subtitle: Text(
+        valeur ?? vide,
+        style: TextStyle(
+          fontSize: 16,
+          fontWeight: FontWeight.w600,
+          color: valeur == null ? couleur : null,
+        ),
+      ),
+      trailing: Icon(actif ? Icons.expand_less : Icons.edit_outlined),
+      onTap: onTap,
+    );
+  }
+}
+
+/// En haut de la liste des arrêts de départ.
+class _EnteteDepart extends StatelessWidget {
+  const _EnteteDepart({
+    required this.positionConnue,
+    required this.utiliseDejaPosition,
+    required this.onUtiliserPosition,
+  });
+
+  final bool positionConnue;
+  final bool utiliseDejaPosition;
   final VoidCallback onUtiliserPosition;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('De quel arrêt partez-vous ?', style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: 4),
-          const Text(
-            'Votre position n\'est pas partagée : choisissez l\'arrêt où vous attendez le bus.',
-          ),
-          TextButton.icon(
-            onPressed: onUtiliserPosition,
-            icon: const Icon(Icons.my_location),
-            label: const Text('Utiliser plutôt ma position'),
-          ),
+          if (!positionConnue)
+            const Text(
+              'Votre position n\'est pas partagée : choisissez l\'arrêt où vous êtes.',
+            ),
+          if (!utiliseDejaPosition)
+            TextButton.icon(
+              onPressed: onUtiliserPosition,
+              icon: const Icon(Icons.my_location),
+              label: const Text('Utiliser ma position'),
+            ),
         ],
       ),
     );
@@ -182,20 +308,12 @@ class _EnteteDepart extends StatelessWidget {
 
 /// Résultat de la recherche : trajets proposés par l'API, actualisés en continu.
 class _Resultat extends StatefulWidget {
-  const _Resultat({
-    super.key,
-    required this.destination,
-    required this.depart,
-    required this.onChanger,
-    required this.onChangerDepart,
-  });
+  const _Resultat({super.key, required this.destination, required this.depart});
 
   final Arret destination;
 
   /// Arrêt de départ choisi à la main, ou `null` si on utilise la position.
   final Arret? depart;
-  final VoidCallback onChanger;
-  final VoidCallback onChangerDepart;
 
   @override
   State<_Resultat> createState() => _ResultatState();
@@ -212,31 +330,7 @@ class _ResultatState extends State<_Resultat> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Row(
-          children: [
-            const Icon(Icons.flag),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                widget.destination.nom,
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-            ),
-            TextButton(
-              onPressed: widget.onChanger,
-              child: const Text('Changer'),
-            ),
-          ],
-        ),
-        if (widget.depart != null)
-          Row(
-            children: [
-              const Icon(Icons.trip_origin),
-              const SizedBox(width: 8),
-              Expanded(child: Text('Départ : ${widget.depart!.nom}')),
-              TextButton(onPressed: widget.onChangerDepart, child: const Text('Changer')),
-            ],
-          ),
+        Text('Lignes à prendre', style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 8),
         StreamBuilder<ReponseTrajets>(
           stream: _trajets,

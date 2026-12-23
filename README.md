@@ -26,10 +26,12 @@ qui envoient la position de leur bus.
    **filtre par ligne** et l'**arrêt le plus proche** avec son prochain bus
 3. **Détail d'un arrêt** : lignes desservies et temps d'arrivée des prochains bus
 4. **Lignes et tarifs** : liste des lignes, itinéraire et prix en FCFA
-5. **Où aller ?** : arrêt où monter, ligne à prendre, prix, temps de marche et d'attente
+5. **Où aller ?** : « Je suis à » / « Je vais à », puis arrêt où monter, ligne à prendre,
+   prix, temps de marche et d'attente
 6. **Arrêts favoris** : enregistrés sur le téléphone, affichés en haut de « Où aller ? »
-7. **Sans partager sa position** : tout fonctionne. On touche un arrêt sur la carte, et
-   « Où aller ? » demande simplement l'arrêt de départ
+7. **Sans partager sa position** : tout fonctionne. Dans « Où aller ? », le voyageur
+   choisit l'arrêt où il est (« Je suis à ») et celui où il va (« Je vais à »), et voit
+   les lignes disponibles. Sur la carte, un bouton « Choisir mon trajet » l'y emmène
 8. **À propos** : présentation du projet et de l'équipe
 
 ### Application chauffeur

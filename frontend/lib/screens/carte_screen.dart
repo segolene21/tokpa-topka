@@ -16,7 +16,10 @@ import 'arret_screen.dart';
 
 /// Écran 1 : carte avec ma position, les arrêts et les bus en direct.
 class CarteScreen extends StatefulWidget {
-  const CarteScreen({super.key});
+  const CarteScreen({super.key, this.onChoisirTrajet});
+
+  /// Ouvre l'onglet « Où aller ? », où le voyageur indique où il est et où il va.
+  final VoidCallback? onChoisirTrajet;
 
   @override
   State<CarteScreen> createState() => _CarteScreenState();
@@ -197,17 +200,32 @@ class _CarteScreenState extends State<CarteScreen> {
                       ? const SizedBox.shrink()
                       : Card(
                           color: Colors.orange.shade50,
-                          child: ListTile(
-                            leading: const Icon(Icons.location_off),
-                            title: Text(erreur),
-                            subtitle: const Text(
-                              'Touchez un arrêt sur la carte pour voir ses prochains bus.',
-                            ),
-                            trailing: IconButton(
-                              tooltip: 'Fermer',
-                              icon: const Icon(Icons.close),
-                              onPressed: () => setState(() => _messagePositionFerme = true),
-                            ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              ListTile(
+                                leading: const Icon(Icons.location_off),
+                                title: Text(erreur),
+                                subtitle: const Text(
+                                  'Touchez un arrêt sur la carte, ou dites où vous êtes '
+                                  'et où vous allez.',
+                                ),
+                                trailing: IconButton(
+                                  tooltip: 'Fermer',
+                                  icon: const Icon(Icons.close),
+                                  onPressed: () => setState(() => _messagePositionFerme = true),
+                                ),
+                              ),
+                              if (widget.onChoisirTrajet != null)
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(0, 0, 8, 8),
+                                  child: FilledButton.icon(
+                                    onPressed: widget.onChoisirTrajet,
+                                    icon: const Icon(Icons.directions_bus),
+                                    label: const Text('Choisir mon trajet'),
+                                  ),
+                                ),
+                            ],
                           ),
                         ),
                 ),
